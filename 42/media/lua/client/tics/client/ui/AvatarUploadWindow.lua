@@ -295,12 +295,13 @@ function AvatarUploadWindow:onSend()
         self.status = { text = getText('UI_TICS_Avatar_read_error', self.selectedImage.fileName), color = WARNING }
         return
     end
-    if request.checksum == self.lastSentChecksum then
+    -- refused only while this very image waits for approval (a rejected or replaced request
+    -- can be sent again)
+    if request.checksum == AvatarManager:getOwnPendingChecksum() then
         self.status = { text = getText('UI_TICS_Avatar_already_sent'), color = WARNING }
         return
     end
     ClientSend.sendAvatarRequest(request)
-    self.lastSentChecksum = request.checksum
     self.status = { text = getText('UI_TICS_Avatar_sent', self.selectedImage.fileName), color = ChatTheme.textActive }
     ISChat.sendInfoToCurrentTab(getText('UI_TICS_Avatar_sent', self.selectedImage.fileName))
 end
@@ -440,7 +441,6 @@ function AvatarUploadWindow:new()
     o.background = false
     o.selectedImage = nil
     o.status = nil
-    o.lastSentChecksum = nil
     return o
 end
 

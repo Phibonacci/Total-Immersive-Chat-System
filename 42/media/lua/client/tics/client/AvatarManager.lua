@@ -198,6 +198,11 @@ function AvatarManager:getOwnPendingAvatar()
     return self.ownPendingAvatar and self.ownPendingAvatar.texture or nil
 end
 
+-- checksum of the pending request of the current character, nil if none
+function AvatarManager:getOwnPendingChecksum()
+    return self.ownPendingAvatar and self.ownPendingAvatar.checksum or nil
+end
+
 function AvatarManager:askOwnPendingAvatar()
     ClientSend.sendAskOwnPendingAvatar()
 end
