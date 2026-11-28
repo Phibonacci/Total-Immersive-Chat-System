@@ -5,6 +5,7 @@ local ChatPopup = require('tics/client/ui/ChatPopup')
 local ChatDropdown = require('tics/client/ui/ChatDropdown')
 local JournalWindow = require('tics/client/ui/JournalWindow')
 local CharacterSheetWindow = require('tics/client/ui/CharacterSheetWindow')
+local AvatarUploadWindow = require('tics/client/ui/AvatarUploadWindow')
 
 local ChatUI = {}
 ChatUI.tabPanel = {}
@@ -102,7 +103,7 @@ local function IsButtonActive(self, button)
     elseif button == self.characterSheetButton then
         return CharacterSheetWindow.isOpen(getPlayer():getUsername())
     elseif button == self.avatarUploadButton then
-        return self.avatarUploadWindow ~= nil and self.avatarUploadWindow:getIsVisible()
+        return AvatarUploadWindow.isOpen()
     elseif button == self.avatarValidationWindowButton then
         return AvatarManager:getPendingCount() > 0 -- avatars waiting for approval
     end

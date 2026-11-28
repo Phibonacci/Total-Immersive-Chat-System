@@ -409,16 +409,27 @@ function AvatarUploadWindow:prerender()
     self.sendButton:setEnable(self:canSend())
 end
 
+local openWindow = nil -- the window shown, nil when closed
+
 function AvatarUploadWindow:subscribe()
     self:initialise()
     self:addToUIManager()
     self:setVisible(true)
     self:bringToTop()
+    openWindow = self
 end
 
 function AvatarUploadWindow:unsubscribe()
     self:setVisible(false)
     self:removeFromUIManager()
+    if openWindow == self then
+        openWindow = nil
+    end
+end
+
+-- for the title bar button of the chat (highlighted while the window is open)
+function AvatarUploadWindow.isOpen()
+    return openWindow ~= nil
 end
 
 function AvatarUploadWindow:new()

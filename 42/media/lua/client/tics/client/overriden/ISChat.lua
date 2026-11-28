@@ -2332,7 +2332,7 @@ local function OnAvatarUploadButtonClick()
     local window = ISChat.instance.avatarUploadWindow
     ISChat.instance.avatarUploadWindow = nil
     if window then
-        local wasOpen = window:getIsVisible()
+        local wasOpen = AvatarUploadWindow.isOpen()
         window:unsubscribe()
         if wasOpen then
             return
