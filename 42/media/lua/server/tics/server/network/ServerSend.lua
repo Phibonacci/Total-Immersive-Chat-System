@@ -1,8 +1,26 @@
 local Character = require('tics/shared/utils/Character')
 local ServerSend = {}
 
+-- a copy of the arguments, as the network makes: the client must not share tables with the server
+local function Copy(value)
+    if type(value) ~= 'table' then
+        return value
+    end
+    local copy = {}
+    for key, item in pairs(value) do
+        copy[key] = Copy(item)
+    end
+    return copy
+end
+
 function ServerSend.Command(player, commandName, args)
-    sendServerCommand(player, 'TICS', commandName, args)
+    if isServer() then
+        sendServerCommand(player, 'TICS', commandName, args)
+    else
+        -- single player: the game only sends server commands from a real server, the client
+        -- receives them here, at once
+        triggerEvent('OnServerCommand', 'TICS', commandName, Copy(args))
+    end
 end
 
 -- languages: language name -> language code
