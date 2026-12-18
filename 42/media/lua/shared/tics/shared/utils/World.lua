@@ -138,8 +138,24 @@ function World.getVehiclesInRange(player, range)
     return vehicles
 end
 
+-- The players connected to the server. In single player the game has no such list: the local
+-- players (split screen) instead.
+function World.getOnlinePlayers()
+    if isClient() or isServer() then
+        return getOnlinePlayers()
+    end
+    local players = ArrayList.new()
+    for index = 0, getNumActivePlayers() - 1 do
+        local player = getSpecificPlayer(index)
+        if player ~= nil then
+            players:add(player)
+        end
+    end
+    return players
+end
+
 function World.getPlayerByUsername(username)
-    local connectedPlayers = getOnlinePlayers()
+    local connectedPlayers = World.getOnlinePlayers()
     for i = 0, connectedPlayers:size() - 1 do
         local connectedPlayer = connectedPlayers:get(i)
         if username:lower() == connectedPlayer:getUsername():lower() then
@@ -151,7 +167,7 @@ end
 
 function World.forAllPlayers(action)
     local result = false
-    local connectedPlayers = getOnlinePlayers()
+    local connectedPlayers = World.getOnlinePlayers()
     for i = 0, connectedPlayers:size() - 1 do
         local connectedPlayer = connectedPlayers:get(i)
         if action(connectedPlayer) == true then

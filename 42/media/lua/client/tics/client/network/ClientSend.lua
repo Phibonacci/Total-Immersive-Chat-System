@@ -12,7 +12,6 @@ local function FormatCharacterName(player)
 end
 
 function ClientSend.sendChatMessage(message, language, playerColor, type, pitch, disableVerb)
-    if not isClient() then return end
     local player = getPlayer()
     ClientSendCommand('ChatMessage', {
         author = player:getUsername(),
@@ -27,7 +26,6 @@ function ClientSend.sendChatMessage(message, language, playerColor, type, pitch,
 end
 
 function ClientSend.sendPrivateMessage(message, language, playerColor, target, pitch)
-    if not isClient() then return end
     local player = getPlayer()
     ClientSendCommand('ChatMessage', {
         author = getPlayer():getUsername(),
@@ -42,7 +40,6 @@ function ClientSend.sendPrivateMessage(message, language, playerColor, target, p
 end
 
 function ClientSend.sendTyping(author, type)
-    if not isClient() then return end
     ClientSendCommand('Typing', {
         author = author,
         type = type,
@@ -59,12 +56,10 @@ function ClientSend.sendLearnLanguage(language)
 end
 
 function ClientSend.sendAskSandboxVars()
-    if not isClient() then return end
     ClientSendCommand('AskSandboxVars', {})
 end
 
 function ClientSend.sendMuteRadio(radio, state)
-    if not isClient() then return end
     local radioData = radio:getDeviceData()
     if radioData == nil then
         print('TICS error: ClientSend.sendMuteRadio: no radioData found')
@@ -105,7 +100,6 @@ end
 
 -- only for belt items
 function ClientSend.sendGiveRadioState(radio)
-    if not isClient() then return end
     local radioData = radio:getDeviceData()
     if radioData == nil then
         print('TICS error: ClientSend.sendTellRadioState: no radioData found')
@@ -143,7 +137,6 @@ function ClientSend.sendGiveRadioState(radio)
 end
 
 function ClientSend.sendAskRadioState(radio)
-    if not isClient() then return end
     local radioData = radio:getDeviceData()
     if radioData == nil then
         print('TICS error: ClientSend.sendAskRadioState: no radioData found')

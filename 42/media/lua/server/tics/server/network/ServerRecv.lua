@@ -455,7 +455,7 @@ RecvServer['Introduce'] = function(player, args)
             table.insert(listeners, target)
         end
     else
-        local players = getOnlinePlayers()
+        local players = World.getOnlinePlayers()
         for index = 0, players:size() - 1 do
             local other = players:get(index)
             if other:getOnlineID() ~= player:getOnlineID() and IsInSayRange(player, other) then
@@ -482,7 +482,7 @@ RecvServer['AdminResetIntroductions'] = function(player, args)
     end
     print('TICS info: every introduction was reset by ' .. player:getUsername())
     Introductions.resetAll()
-    local players = getOnlinePlayers()
+    local players = World.getOnlinePlayers()
     for index = 0, players:size() - 1 do
         ServerSend.Introductions(players:get(index), {}, {})
     end
@@ -490,6 +490,9 @@ RecvServer['AdminResetIntroductions'] = function(player, args)
 end
 
 local function OnClientCommand(module, command, player, args)
+    if module == 'TICS' and not isServer() then
+        print('TICS SP: server received ' .. tostring(command)) -- TODO SP experiment
+    end
     if module == 'TICS' and RecvServer[command] then
         RecvServer[command](player, args)
     end

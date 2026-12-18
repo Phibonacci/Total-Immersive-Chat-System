@@ -635,7 +635,7 @@ function ChatMessage.ProcessMessage(player, args, packetType, sendError)
         end
         Logger.LogChat(args.type, args.author, args.characterName, args.message, radiosFrequenciesList, args.target)
     end
-    local connectedPlayers = getOnlinePlayers()
+    local connectedPlayers = World.getOnlinePlayers()
     for i = 0, connectedPlayers:size() - 1 do
         local connectedPlayer = connectedPlayers:get(i)
         if IsAllowedToListen(player, connectedPlayer, args)
@@ -689,6 +689,10 @@ function ChatMessage.RollDice(player, diceCount, diceType, addCount)
 end
 
 Events.OnServerStarted.Add(SetMessageTypeSettings)
+-- single player has no server start: the game start (the sandbox options are loaded by then)
+if not isClient() and not isServer() then
+    Events.OnGameStart.Add(SetMessageTypeSettings)
+end
 Events.EveryOneMinute.Add(DetectMessageTypeSettingsUpdate)
 
 return ChatMessage

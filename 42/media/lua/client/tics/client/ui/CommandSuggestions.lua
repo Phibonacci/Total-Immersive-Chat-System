@@ -8,6 +8,7 @@ local ChatDropdown = require('tics/client/ui/ChatDropdown')
 local ChatTheme = require('tics/client/ui/ChatTheme')
 local ChatUI = require('tics/client/ui/ChatUI')
 local Character = require('tics/shared/utils/Character')
+local World = require('tics/shared/utils/World')
 local LanguageManager = require('tics/client/languages/LanguageManager')
 
 local CommandSuggestions = {}
@@ -137,7 +138,7 @@ end
 local function PlayerItems(typed)
     local items = {}
     local me = getPlayer():getUsername()
-    local players = getOnlinePlayers()
+    local players = World.getOnlinePlayers()
     for index = 0, players:size() - 1 do
         local username = players:get(index):getUsername()
         if username ~= me and StartsWith(username, typed) then

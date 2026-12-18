@@ -8,6 +8,7 @@ require 'ISUI/ISTextEntryBox'
 local ChatTheme = require('tics/client/ui/ChatTheme')
 local ChatPopup = require('tics/client/ui/ChatPopup')
 local Character = require('tics/shared/utils/Character')
+local World = require('tics/shared/utils/World')
 local ClientSend = require('tics/client/network/ClientSend')
 local Introductions = require('tics/client/Introductions')
 
@@ -58,7 +59,7 @@ end
 -- the other players within /say range: { username, characterName, shown, knownAs }
 function IntroducePanel:findNearby()
     local me = getPlayer()
-    local players = getOnlinePlayers()
+    local players = World.getOnlinePlayers()
     local nearby = {}
     if me == nil or players == nil then
         return nearby

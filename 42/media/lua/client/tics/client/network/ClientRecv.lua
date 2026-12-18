@@ -296,6 +296,9 @@ ClientRecv['RollResult'] = function(args)
 end
 
 function OnServerCommand(module, command, args)
+    if module == 'TICS' and not isClient() then
+        print('TICS SP: client received ' .. tostring(command)) -- TODO SP experiment
+    end
     if module == 'TICS' and ClientRecv[command] then
         ClientRecv[command](args)
     end

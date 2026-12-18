@@ -374,7 +374,7 @@ ISChat.onSwitchStream = function()
     if ISChat.focused then
         local internalText = ISChat.instance:getInputText()
         local data = luautils.split(internalText, " ")
-        local onlineUsers = getOnlinePlayers()
+        local onlineUsers = World.getOnlinePlayers()
         for i = 0, onlineUsers:size() - 1 do
             local username = onlineUsers:get(i):getUsername()
             if #data > 1 and string.match(string.lower(username), string.lower(data[#data])) then
@@ -569,9 +569,6 @@ end
 Events.OnGameStart.Remove(ISChat.createChat)
 
 local function CreateChat()
-    if not isClient() then
-        return
-    end
     ISChat.chat = ISChat:new(15, getCore():getScreenHeight() - 400, 500, 200)
     ISChat.chat:initialise()
     ISChat.chat:addToUIManager()
@@ -589,6 +586,12 @@ local function CreateChat()
     Events.OnSetDefaultTab.Add(ISChat.onSetDefaultTab)
     Events.OnTabRemoved.Add(ISChat.onTabRemoved)
     Events.SwitchChatStream.Add(ISChat.onSwitchStream)
+
+    -- in multiplayer the server opens the chat (OnChatWindowInit), single player has no chat server
+    if not isClient() then
+        print('TICS SP: chat created, username "' .. tostring(getPlayer():getUsername()) .. '"') -- TODO SP experiment
+        ISChat.initChat()
+    end
 end
 
 Events.OnGameStart.Add(CreateChat)
@@ -1240,7 +1243,7 @@ end
 
 function ISChat.onTypingPacket(author, type)
     ISChat.instance.typingDots = ISChat.instance.typingDots or {}
-    local onlineUsers = getOnlinePlayers()
+    local onlineUsers = World.getOnlinePlayers()
     local authorObj = nil
     for i = 0, onlineUsers:size() - 1 do
         local user = onlineUsers:get(i)

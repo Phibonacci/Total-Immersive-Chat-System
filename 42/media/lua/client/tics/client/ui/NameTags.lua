@@ -7,6 +7,7 @@
 local ChatTheme = require('tics/client/ui/ChatTheme')
 local Coordinates = require('tics/client/utils/Coordinates')
 local Character = require('tics/shared/utils/Character')
+local World = require('tics/shared/utils/World')
 local Introductions = require('tics/client/Introductions')
 
 local NameTag = ISUIElement:derive('TicsNameTag')
@@ -151,7 +152,7 @@ function NameTags.render()
         return
     end
     local me = getPlayer()
-    local players = getOnlinePlayers()
+    local players = World.getOnlinePlayers()
     if me == nil or players == nil then
         return
     end

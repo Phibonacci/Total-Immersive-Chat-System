@@ -463,7 +463,7 @@ end
 -- people of the journal within /say range of the player
 local function NearbyPeople(me)
     local nearby = {}
-    local players = getOnlinePlayers()
+    local players = World.getOnlinePlayers()
     if players == nil then
         return nearby
     end

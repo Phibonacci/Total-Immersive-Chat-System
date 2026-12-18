@@ -1,5 +1,6 @@
 local RadioManager = require('tics/server/radio/RadioManager')
 local ServerSend = require('tics/server/network/ServerSend')
+local World = require('tics/shared/utils/World')
 
 local Radio = {}
 
@@ -32,7 +33,7 @@ function Radio.SyncSquare(radio, player)
     local power = radioData:getPower()
     local volume = radioData:getDeviceVolume()
     local frequency = radioData:getChannel()
-    local connectedPlayers = getOnlinePlayers()
+    local connectedPlayers = World.getOnlinePlayers()
     local x, y, z = radio:getX(), radio:getY(), radio:getZ()
     if player == nil then
         for i = 0, connectedPlayers:size() - 1 do

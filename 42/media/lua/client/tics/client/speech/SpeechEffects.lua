@@ -150,11 +150,13 @@ end
 local MASK_TAGS = { 'GAS_MASK', 'GAS_MASK_NO_FILTER', 'IMPROVISED_GAS_MASK', 'RESPIRATOR', 'RESPIRATOR_NO_FILTER',
     'WELDING_MASK', 'HAZMAT_SUIT', 'SCBA' }
 
+-- items with one of these tags that are worn over the eyes only (the "Old Welding Goggles"
+-- memento has the welding mask tag) do not cover the mouth
 local function WearsMask(player)
     local worn = player:getWornItems()
     for index = 0, worn:size() - 1 do
         local item = worn:get(index):getItem()
-        if item then
+        if item and not item:isBodyLocation(ItemBodyLocation.EYES) then
             for _, tag in ipairs(MASK_TAGS) do
                 if ItemTag[tag] and item:hasTag(ItemTag[tag]) then
                     return true
