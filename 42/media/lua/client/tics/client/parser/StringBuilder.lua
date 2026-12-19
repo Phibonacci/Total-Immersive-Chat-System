@@ -38,6 +38,22 @@ function StringBuilder.BuildFontSizeString(size)
     return '<SIZE:' .. size .. '>'
 end
 
+-- font style of the text that follows (markdown bold/italic), read by ISTicsRichTextPanel:
+-- r (regular), b (bold), i (italic), bi (bold italic)
+function StringBuilder.BuildFontStyleString(style)
+    local code = ''
+    if style and style.bold then
+        code = code .. 'b'
+    end
+    if style and style.italic then
+        code = code .. 'i'
+    end
+    if code == '' then
+        code = 'r'
+    end
+    return '<TICSFONT:' .. code .. '>'
+end
+
 function StringBuilder.BuildNewLine()
     return '<LINE>'
 end

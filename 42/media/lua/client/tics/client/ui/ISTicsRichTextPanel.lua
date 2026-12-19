@@ -1,11 +1,32 @@
 local ISTicsRichTextPanel = ISRichTextPanel:derive("ISTicsRichTextPanel");
 
+-- Markdown bold (<TICSFONT:b|bi>, panels with ticsStyledFonts): the chat font has no bold
+-- variant usable from Lua (the game's SDF fonts are blurry without their shader, which Lua cannot
+-- start), the text is drawn again shifted to the right by this many pixels (ChatText), 1 for the
+-- chat fonts at the default font scale, more when the game font size is larger.
+-- Italic (<TICSFONT:i>) is drawn regular, only its color tells it.
+local boldOffsets = {}
+
+function ISTicsRichTextPanel.GetBoldOffset(font, style)
+	if style ~= 'b' and style ~= 'bi' then
+		return 0
+	end
+	local key = tostring(font)
+	local offset = boldOffsets[key]
+	if offset == nil then
+		local lineHeight = getTextManager():getFontFromEnum(font):getLineHeight()
+		offset = math.max(1, math.floor(lineHeight / 24))
+		boldOffsets[key] = offset
+	end
+	return offset
+end
+
 -- Width a chunk takes on its line. MeasureStringX counts the last character's glyph width
 -- instead of its advance, a chunk ending with a narrow glyph ("1", "l"...) is then measured
 -- too short and the next colored chunk is drawn against it. With a trailing space (no glyph)
 -- every character of the text counts its full advance.
-local function ChunkWidth(font, text)
-	return getTextManager():MeasureStringX(font, text .. ' ')
+local function ChunkWidth(font, text, style)
+	return getTextManager():MeasureStringX(font, text .. ' ') + ISTicsRichTextPanel.GetBoldOffset(font, style)
 end
 
 function ISTicsRichTextPanel:paginate()
@@ -40,6 +61,9 @@ function ISTicsRichTextPanel:paginate()
 	local pendingChip = false
 	local chipPadding = self.chipPadding or 4
 	local chipFont = self.chipFont -- the label text is drawn smaller (ChatText)
+	-- <TICSFONT:x> (chat): font style of the chunks that follow, nil when regular
+	self.lineStyle = {}
+	local style = nil
 
 	self.keybinds = {}
 
@@ -105,8 +129,15 @@ function ISTicsRichTextPanel:paginate()
 				end
 				self.currentLine = lines;
 				local column = tonumber(escSeq:match('^TICSCOL:([%d%.]+)$') or '')
+				local fontStyle = escSeq:match('^TICSFONT:(%a+)$')
 				if escSeq == 'TICSCHIP' then
 					pendingChip = true
+				elseif fontStyle then
+					-- panels without styled fonts (bubbles) keep the regular font
+					if self.ticsStyledFonts then
+						style = fontStyle ~= 'r' and fontStyle or nil
+						self.lineStyle[lines] = style or 'r'
+					end
 				elseif column then
 					x = math.max(x, column)
 					self.currentWrapIndent = column
@@ -116,15 +147,21 @@ function ISTicsRichTextPanel:paginate()
 				if escSeq == 'LINE' then
 					messageIndex = messageIndex + 1
 					self.currentWrapIndent = nil
+					-- every message starts regular, also for a render starting at a chunk
+					-- whose style it does not know (ChatText firstPrintableLine)
+					style = nil
+					if self.ticsStyledFonts then
+						self.lineStyle[lines] = 'r'
+					end
 				end
 			else
 				-- a word wider than a whole line is cut where the line ends, with a dash, the rest
 				-- goes back to the text and continues on the next line
 				local word = string.trim(token)
 				local available = maxLineWidth - self.indent - (self.currentWrapIndent or self.wrapIndent or 0)
-				if not pendingChip and #word > 1 and ChunkWidth(self.font, ' ' .. word) > available then
+				if not pendingChip and #word > 1 and ChunkWidth(self.font, ' ' .. word, style) > available then
 					local cut = #word - 1
-					while cut > 1 and ChunkWidth(self.font, ' ' .. word:sub(1, cut) .. '-') > available do
+					while cut > 1 and ChunkWidth(self.font, ' ' .. word:sub(1, cut) .. '-', style) > available do
 						cut = cut - 1
 					end
 					token = ' ' .. word:sub(1, cut) .. '- '
@@ -149,7 +186,12 @@ function ISTicsRichTextPanel:paginate()
 				-- a label chunk (current one, or the one this token starts) is measured in its font
 				local isChipChunk = self.lineChip[lines]
 					or (pendingChip and not self.lines[lines] and string.trim(token) ~= '')
-				local pixLen = ChunkWidth((isChipChunk and chipFont) or self.font, chunkText);
+				local pixLen
+				if isChipChunk then
+					pixLen = ChunkWidth(chipFont or self.font, chunkText)
+				else
+					pixLen = ChunkWidth(self.font, chunkText, style)
+				end
 				if chunkX + pixLen > maxLineWidth then
 					if self.lines[lines] and self.lines[lines] ~= '' then
 						lines = lines + 1;
@@ -174,7 +216,7 @@ function ISTicsRichTextPanel:paginate()
 					self.lineX[lines] = x
 					self.lineY[lines] = y
 					self.lineMessage[lines] = messageIndex
-					x = x + ChunkWidth(self.font, self.lines[lines])
+					x = x + ChunkWidth(self.font, self.lines[lines], style)
 				else
 					if not self.lines[lines] then
 						self.lines[lines] = ''

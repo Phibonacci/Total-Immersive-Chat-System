@@ -65,11 +65,33 @@ function ChatText:render()
         return alpha
     end
 
-    local function DrawLineText(text, x, y, r, g, b, alpha, font)
+    -- style: markdown font style of the chunk (ISTicsRichTextPanel), nil when regular. Bold is
+    -- the text drawn again shifted to the right (fake bold, ISTicsRichTextPanel.GetBoldOffset).
+    local function DrawLineText(text, x, y, r, g, b, alpha, font, style)
+        local boldOffset = ISTicsRichTextPanel.GetBoldOffset(font, style)
+        if boldOffset > 0 then
+            if hudWeight > 0 then
+                for i = 0, boldOffset do
+                    self:drawText(text, x + 1 + i, y + 1, 0, 0, 0, alpha * hudWeight * 0.85, font)
+                end
+            end
+            for i = 0, boldOffset do
+                self:drawText(text, x + i, y, r, g, b, alpha, font)
+            end
+            return
+        end
         if hudWeight > 0 then
             self:drawText(text, x + 1, y + 1, 0, 0, 0, alpha * hudWeight * 0.85, font)
         end
         self:drawText(text, x, y, r, g, b, alpha, font)
+    end
+
+    local lineStyle = self.lineStyle or {}
+    local style = nil
+    local function UpdateStyle(c)
+        if lineStyle[c] then
+            style = lineStyle[c] ~= 'r' and lineStyle[c] or nil
+        end
     end
 
     self.font = self.defaultFont
@@ -88,6 +110,7 @@ function ChatText:render()
         if self.firstPrintableLineFont then
             self.font = self.firstPrintableLineFont
         end
+        style = self.firstPrintableLineStyle
     else
         self.firstPrintableLine = 1
     end
@@ -116,6 +139,7 @@ function ChatText:render()
         if self.fonts[c] then
             self.font = self.fonts[c]
         end
+        UpdateStyle(c)
 
         if self.marginTop + yScroll + self.lineY[c] + getTextManager():getFontHeight(self.font) + self:getHeight() * 2 > 0 then
             if not printableLineFound then
@@ -128,6 +152,7 @@ function ChatText:render()
                 }
                 self.firstPrintableLineOrient = orient
                 self.firstPrintableLineFont = self.font
+                self.firstPrintableLineStyle = style
             end
         end
 
@@ -181,6 +206,7 @@ function ChatText:render()
                         if self.fonts[c] then
                             self.font = self.fonts[c]
                         end
+                        UpdateStyle(c)
                         DrawLineText(string.trim(self.lines[c]), lineX + self.lineX[c], self.lineY[c] + self.marginTop,
                             self.r, self.g, self.b, LineAlpha(c), self.font)
                         c = c + 1
@@ -210,7 +236,7 @@ function ChatText:render()
                             r, g, b, alpha, chipFont)
                     else
                         DrawLineText(text, self.lineX[c] + self.marginLeft, self.lineY[c] + self.marginTop,
-                            r, g, b, alpha, self.font)
+                            r, g, b, alpha, self.font, style)
                     end
                 end
             end
@@ -476,6 +502,7 @@ function ChatText:new(x, y, width, height)
         o:onKey(key)
     end
     o._isFocused = false
+    o.ticsStyledFonts = true -- markdown bold/italic drawn with bold/italic fonts
     Events.OnKeyStartPressed.Add(lambda)
     Events.OnKeyKeepPressed.Add(lambda)
     return o
