@@ -38,6 +38,15 @@ local ChatTheme = {
     lineSpacingRatio    = 0.08,
     messageSpacingRatio = 0.18,
 
+    -- text shadow at full strength, when the window background is not drawn (HUD mode); it
+    -- follows the background transparency: none on the opaque background (a black shadow on
+    -- it is invisible), stronger when the player lowers the chat opacity
+    textShadowOpacity = 0.85,
+    -- messages mentioning the player's character: accent tinted background and a bar on the left
+    mentionOpacity    = 0.10,
+    mentionBarOpacity = 0.85,
+    mentionBarWidth   = 2,
+
     -- bubbles: maximum width of the text before it wraps, and a tint applied to the bubble
     -- textures (dark grey fill, white border) to match the chat window palette
     -- channel tags of the chat lines: a label like the input box one, lighter

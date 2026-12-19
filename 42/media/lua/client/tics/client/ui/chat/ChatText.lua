@@ -42,6 +42,7 @@ function ChatText:render()
     local hudWeight = chat and chat.hudWeight or 0
     local chromeAlpha = chat and chat.chromeAlpha or 1
     local lineMessage = self.lineMessage or {}
+    local messageMention = self.messageMention or {}
     local lastMessage = lineMessage[#self.lines] or 1
     local yScroll = self:getYScroll()
     local hasContentAbove = yScroll < 0
@@ -67,23 +68,19 @@ function ChatText:render()
 
     -- style: markdown font style of the chunk (ISTicsRichTextPanel), nil when regular. Bold is
     -- the text drawn again shifted to the right (fake bold, ISTicsRichTextPanel.GetBoldOffset).
+    -- text shadow: as strong as the window background is transparent (ChatTheme.textShadowOpacity)
+    local shadowOpacity = ChatTheme.textShadowOpacity * (1 - math.max(0, math.min(1, chromeAlpha)))
     local function DrawLineText(text, x, y, r, g, b, alpha, font, style)
         local boldOffset = ISTicsRichTextPanel.GetBoldOffset(font, style)
-        if boldOffset > 0 then
-            if hudWeight > 0 then
-                for i = 0, boldOffset do
-                    self:drawText(text, x + 1 + i, y + 1, 0, 0, 0, alpha * hudWeight * 0.85, font)
-                end
-            end
+        local shadowAlpha = alpha * shadowOpacity
+        if shadowAlpha > 0.01 then
             for i = 0, boldOffset do
-                self:drawText(text, x + i, y, r, g, b, alpha, font)
+                self:drawText(text, x + 1 + i, y + 1, 0, 0, 0, shadowAlpha, font)
             end
-            return
         end
-        if hudWeight > 0 then
-            self:drawText(text, x + 1, y + 1, 0, 0, 0, alpha * hudWeight * 0.85, font)
+        for i = 0, boldOffset do
+            self:drawText(text, x + i, y, r, g, b, alpha, font)
         end
-        self:drawText(text, x, y, r, g, b, alpha, font)
     end
 
     local lineStyle = self.lineStyle or {}
@@ -177,7 +174,9 @@ function ChatText:render()
                     local isFirstRow = previousRowMessage ~= messageIndex
                     previousLineY = self.lineY[c]
                     previousRowMessage = messageIndex
-                    if messageIndex % 2 == 0 and chromeAlpha > 0.01 then
+                    local hasStripe = messageIndex % 2 == 0 and chromeAlpha > 0.01
+                    local isMention = messageMention[messageIndex]
+                    if hasStripe or isMention then
                         -- the stripe covers the spacing too: down to the next line of the message,
                         -- and half the space between messages above and under it
                         local lineHeight = getTextManager():getFontFromEnum(self.font):getLineHeight()
@@ -194,12 +193,22 @@ function ChatText:render()
                         if nextChunk <= #self.lines and lineMessage[nextChunk] == messageIndex then
                             bottom = self.lineY[nextChunk]
                         end
-                        local stripeAlpha = ChatTheme.stripeOpacity * chromeAlpha
-                        if self.contentTransparency > 0 then
-                            stripeAlpha = stripeAlpha * alpha / self.contentTransparency
+                        if hasStripe then
+                            local stripeAlpha = ChatTheme.stripeOpacity * chromeAlpha
+                            if self.contentTransparency > 0 then
+                                stripeAlpha = stripeAlpha * alpha / self.contentTransparency
+                            end
+                            self:drawRect(0, top + self.marginTop, self.width, bottom - top,
+                                stripeAlpha, 1, 1, 1)
                         end
-                        self:drawRect(0, top + self.marginTop, self.width, bottom - top,
-                            stripeAlpha, 1, 1, 1)
+                        if isMention then
+                            -- follows the text opacity: fades with the message in HUD mode
+                            local accent = ChatTheme.accent
+                            self:drawRect(0, top + self.marginTop, self.width, bottom - top,
+                                alpha * ChatTheme.mentionOpacity, accent.r, accent.g, accent.b)
+                            self:drawRect(0, top + self.marginTop, ChatTheme.mentionBarWidth, bottom - top,
+                                alpha * ChatTheme.mentionBarOpacity, accent.r, accent.g, accent.b)
+                        end
                     end
                 end
                 if orient == "centre" then

@@ -54,6 +54,11 @@ function StringBuilder.BuildFontStyleString(style)
     return '<TICSFONT:' .. code .. '>'
 end
 
+-- at the start of a chat line: the message mentions the player's character (ChatText highlight)
+function StringBuilder.BuildMentionString()
+    return '<TICSMENTION>'
+end
+
 function StringBuilder.BuildNewLine()
     return '<LINE>'
 end

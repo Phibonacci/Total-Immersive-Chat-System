@@ -68,6 +68,8 @@ function ISTicsRichTextPanel:paginate()
 	-- <TICSCHIP> (chat): the next text chunk is a label drawn on a box (ChatText), padding
 	-- is reserved around it
 	self.lineChip = {}
+	-- <TICSMENTION> (chat): index of the messages to highlight
+	self.messageMention = {}
 	local pendingChip = false
 	local chipPadding = self.chipPadding or 4
 	local chipFont = self.chipFont -- the label text is drawn smaller (ChatText)
@@ -157,6 +159,8 @@ function ISTicsRichTextPanel:paginate()
 				local fontStyle = escSeq:match('^TICSFONT:(%a+)$')
 				if escSeq == 'TICSCHIP' then
 					pendingChip = true
+				elseif escSeq == 'TICSMENTION' then
+					self.messageMention[messageIndex] = true
 				elseif fontStyle then
 					-- panels without styled fonts (bubbles) keep the regular font
 					if self.ticsStyledFonts then

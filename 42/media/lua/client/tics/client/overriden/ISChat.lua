@@ -37,6 +37,7 @@ local ClientSend             = require('tics/client/network/ClientSend')
 local ClientSettings         = require('tics/client/ClientSettings')
 local StringBuilder          = require('tics/client/parser/StringBuilder')
 local Typography             = require('tics/client/parser/Typography')
+local Mentions               = require('tics/client/Mentions')
 local StringFormat           = require('tics/shared/utils/StringFormat')
 local StringParser           = require('tics/shared/utils/StringParser')
 local TypingDots             = require('tics/client/ui/TypingDots')
@@ -1000,6 +1001,9 @@ function ISChat:updateChatPrefixSettings()
             local showLanguage = TicsServerSettings and TicsServerSettings['options']['languages']
             local line = BuildChatMessage(self.chatFont, self.showTimestamp, self.showTitle, showLanguage, msg.language,
                 msg.line, msg.time, msg.channel)
+            if msg.mention then
+                line = StringBuilder.BuildMentionString() .. line
+            end
             line = line .. StringBuilder.BuildNewLine()
             table.insert(chatText.chatTextLines, line)
             if i == #chatText.chatTextRawLines then
@@ -1288,8 +1292,15 @@ local function RecordInCharacterLine(channel, language, formattedMessage, author
     end
 end
 
-local function AddMessageToTab(tabID, language, time, formattedMessage, line, channel, author, characterName, isRadio)
+-- heardMessage: the message as the player heard it (player messages), to find mentions of
+-- the player's character, highlighted in the chat
+local function AddMessageToTab(tabID, language, time, formattedMessage, line, channel, author, characterName, isRadio,
+                               heardMessage)
     RecordInCharacterLine(channel, language, formattedMessage, author, characterName, isRadio)
+    local mention = heardMessage ~= nil and Mentions.isMentioned(heardMessage, author)
+    if mention then
+        line = StringBuilder.BuildMentionString() .. line
+    end
     if not ISChat.instance.chatText then
         ISChat.instance.chatText = ISChat.instance.defaultTab
         ISChat.instance:onActivateView()
@@ -1303,6 +1314,7 @@ local function AddMessageToTab(tabID, language, time, formattedMessage, line, ch
             line = formattedMessage,
             channel = channel,
             language = language,
+            mention = mention or nil,
         })
     local chatTextRawLinesSize = #chatText.chatTextRawLines
     local maxRawMessages = chatText.maxLines
@@ -1473,7 +1485,8 @@ function ISChat.onMessagePacket(type, author, characterName, message, language, 
         return
     end
     if not hideInChat then
-        AddMessageToTab(stream['tabID'], language, time, formattedMessage, line, stream['name'], author, characterName)
+        AddMessageToTab(stream['tabID'], language, time, formattedMessage, line, stream['name'], author, characterName,
+            nil, updatedMessage)
     end
 end
 
@@ -1636,7 +1649,8 @@ function ISChat.onRadioEmittingPacket(type, author, characterName, message, lang
     local showLanguage = TicsServerSettings and TicsServerSettings['options']['languages']
     local line = BuildChatMessage(ISChat.instance.chatFont, ISChat.instance.showTimestamp, ISChat.instance.showTitle,
         showLanguage, language, formattedMessage, time, type)
-    AddMessageToTab(stream['tabID'], language, time, formattedMessage, line, stream['name'], author, characterName, true)
+    AddMessageToTab(stream['tabID'], language, time, formattedMessage, line, stream['name'], author, characterName, true,
+        cleanMessage)
 end
 
 function ISChat.onRadioPacket(type, author, characterName, message, language, color, radiosInfo, voicePitch, disableVerb)
@@ -1695,7 +1709,7 @@ function ISChat.onRadioPacket(type, author, characterName, message, language, co
         -- this is to avoid any confusion from players thinking the radios mights not work
         if author ~= playerName then
             AddMessageToTab(stream['tabID'], language, time, formattedMessage, line, stream['name'], author,
-                characterName, true)
+                characterName, true, heardMessage)
         end
     end
 end
