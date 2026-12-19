@@ -36,6 +36,7 @@ local RangeIndicator         = require('tics/client/ui/RangeIndicator')
 local ClientSend             = require('tics/client/network/ClientSend')
 local ClientSettings         = require('tics/client/ClientSettings')
 local StringBuilder          = require('tics/client/parser/StringBuilder')
+local Typography             = require('tics/client/parser/Typography')
 local StringFormat           = require('tics/shared/utils/StringFormat')
 local StringParser           = require('tics/shared/utils/StringParser')
 local TypingDots             = require('tics/client/ui/TypingDots')
@@ -1077,7 +1078,7 @@ function BuildQuote(type)
 end
 
 local function BuildPlayerNameString(playerName, playerColor)
-    return StringBuilder.BuildBracketColorString(playerColor) .. playerName
+    return StringBuilder.BuildBracketColorString(ChatTheme.ReadableNameColor(playerColor)) .. playerName
 end
 
 function BuildMessageFromPacket(type, message, name, playerColor, frequency, disableVerb)
@@ -1128,7 +1129,7 @@ function BuildChatMessage(fontSize, showTimestamp, showTitle, showLanguage, lang
         local languageCode = LanguageManager.GetCodeFromLanguage(language)
         line = line .. BuildLanguagePrefixString(languageCode)
     end
-    line = line .. rawMessage
+    line = line .. Typography.Smarten(rawMessage)
     return line
 end
 
@@ -1485,7 +1486,7 @@ function BuildServerMessage(fontSize, showTimestamp, showTitle, rawMessage, time
     if showTitle and channel ~= nil then
         line = line .. BuildChannelPrefixString(channel)
     end
-    line = line .. rawMessage
+    line = line .. Typography.Smarten(rawMessage)
     return line
 end
 

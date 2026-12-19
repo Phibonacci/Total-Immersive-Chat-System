@@ -115,6 +115,7 @@ function ChatText:render()
         self.firstPrintableLine = 1
     end
     local previousLineY = nil
+    local previousRowMessage = nil
     local printableLineFound = false
     while c <= #self.lines do
         local v = self.lines[c]
@@ -172,15 +173,32 @@ function ChatText:render()
                 local alpha = LineAlpha(c)
                 -- one stripe per row, every other message
                 if self.lineY[c] ~= previousLineY then
-                    previousLineY = self.lineY[c]
                     local messageIndex = lineMessage[c] or 1
+                    local isFirstRow = previousRowMessage ~= messageIndex
+                    previousLineY = self.lineY[c]
+                    previousRowMessage = messageIndex
                     if messageIndex % 2 == 0 and chromeAlpha > 0.01 then
+                        -- the stripe covers the spacing too: down to the next line of the message,
+                        -- and half the space between messages above and under it
                         local lineHeight = getTextManager():getFontFromEnum(self.font):getLineHeight()
+                        local messageGap = self:getRowGap(lineHeight, true)
+                        local top = self.lineY[c]
+                        if isFirstRow then
+                            top = top - math.floor(messageGap / 2)
+                        end
+                        local bottom = self.lineY[c] + lineHeight + messageGap - math.floor(messageGap / 2)
+                        local nextChunk = c + 1
+                        while nextChunk <= #self.lines and self.lineY[nextChunk] == self.lineY[c] do
+                            nextChunk = nextChunk + 1
+                        end
+                        if nextChunk <= #self.lines and lineMessage[nextChunk] == messageIndex then
+                            bottom = self.lineY[nextChunk]
+                        end
                         local stripeAlpha = ChatTheme.stripeOpacity * chromeAlpha
                         if self.contentTransparency > 0 then
                             stripeAlpha = stripeAlpha * alpha / self.contentTransparency
                         end
-                        self:drawRect(0, self.lineY[c] + self.marginTop, self.width, lineHeight,
+                        self:drawRect(0, top + self.marginTop, self.width, bottom - top,
                             stripeAlpha, 1, 1, 1)
                     end
                 end
@@ -503,6 +521,8 @@ function ChatText:new(x, y, width, height)
     end
     o._isFocused = false
     o.ticsStyledFonts = true -- markdown bold/italic drawn with bold/italic fonts
+    o.lineSpacingRatio = ChatTheme.lineSpacingRatio
+    o.messageSpacingRatio = ChatTheme.messageSpacingRatio
     Events.OnKeyStartPressed.Add(lambda)
     Events.OnKeyKeepPressed.Add(lambda)
     return o

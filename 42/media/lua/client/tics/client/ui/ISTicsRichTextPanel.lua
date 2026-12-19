@@ -21,6 +21,16 @@ function ISTicsRichTextPanel.GetBoldOffset(font, style)
 	return offset
 end
 
+-- Extra space under a line (lineSpacingRatio) or under the last line of a message
+-- (messageSpacingRatio, <LINE>), in pixels: none unless the panel sets the ratios (ChatText).
+function ISTicsRichTextPanel:getRowGap(lineHeight, betweenMessages)
+	local ratio = betweenMessages and self.messageSpacingRatio or self.lineSpacingRatio
+	if not ratio then
+		return 0
+	end
+	return math.floor(lineHeight * ratio + 0.5)
+end
+
 -- Width a chunk takes on its line. MeasureStringX counts the last character's glyph width
 -- instead of its advance, a chunk ending with a narrow glyph ("1", "l"...) is then measured
 -- too short and the next colored chunk is drawn against it. With a trailing space (no glyph)
@@ -142,6 +152,9 @@ function ISTicsRichTextPanel:paginate()
 					x = math.max(x, column)
 					self.currentWrapIndent = column
 				else
+					if escSeq == 'LINE' then
+						lineHeight = lineHeight + self:getRowGap(lineHeight, true)
+					end
 					x, y, lineImageHeight = self:processCommand(escSeq, x, y, lineImageHeight, lineHeight);
 				end
 				if escSeq == 'LINE' then
@@ -201,7 +214,7 @@ function ISTicsRichTextPanel:paginate()
 						lineHeight = lineImageHeight;
 					end
 					lineImageHeight = 0;
-					y = y + lineHeight;
+					y = y + lineHeight + self:getRowGap(lineHeight, false);
 					x = 0;
 					-- leading space like any chunk start: lines are drawn trimmed at a position measured
 					-- with it, without it the next colored chunk on this line is glued to the text

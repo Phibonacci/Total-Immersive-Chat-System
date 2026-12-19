@@ -33,6 +33,10 @@ local ChatTheme = {
     textPaddingX   = 12,
     textPaddingTop = 6,
     wrapIndent     = 16, -- continuation lines of a wrapped message
+    -- extra space between the lines of a message, and between two messages, as a fraction of
+    -- the font's line height (it follows the chat font size and the game font scale)
+    lineSpacingRatio    = 0.08,
+    messageSpacingRatio = 0.18,
 
     -- bubbles: maximum width of the text before it wraps, and a tint applied to the bubble
     -- textures (dark grey fill, white border) to match the chat window palette
@@ -80,5 +84,29 @@ ChatTheme.icons = {
     search  = 'media/ui/tics/icons/chat-search.png',
     introduce = 'media/ui/tics/icons/chat-introduce.png',
 }
+
+-- Player name colors are chosen by the players, a dark one disappears on the chat background:
+-- a color with a perceived brightness under this (0-255) is mixed with white up to it, its
+-- hue kept.
+ChatTheme.minNameBrightness = 110
+
+-- color: { r, g, b } in 0-255 (rich text <RGB> tags)
+function ChatTheme.ReadableNameColor(color)
+    if color == nil then
+        return color
+    end
+    local r, g, b = color[1], color[2], color[3]
+    local brightness = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    local minimum = ChatTheme.minNameBrightness
+    if brightness >= minimum then
+        return color
+    end
+    local t = (minimum - brightness) / (255 - brightness)
+    return {
+        r + (255 - r) * t,
+        g + (255 - g) * t,
+        b + (255 - b) * t,
+    }
+end
 
 return ChatTheme
