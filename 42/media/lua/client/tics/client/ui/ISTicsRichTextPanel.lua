@@ -35,6 +35,12 @@ end
 -- instead of its advance, a chunk ending with a narrow glyph ("1", "l"...) is then measured
 -- too short and the next colored chunk is drawn against it. With a trailing space (no glyph)
 -- every character of the text counts its full advance.
+-- advance of a space (MeasureStringX of ' ' alone counts its glyph, not its advance)
+local function SpaceWidth(font)
+	local textManager = getTextManager()
+	return textManager:MeasureStringX(font, ' a') - textManager:MeasureStringX(font, 'a')
+end
+
 local function ChunkWidth(font, text, style)
 	return getTextManager():MeasureStringX(font, text .. ' ') + ISTicsRichTextPanel.GetBoldOffset(font, style)
 end
@@ -87,6 +93,11 @@ function ISTicsRichTextPanel:paginate()
 	-- <TICSMENTION> (chat): index of the messages to highlight
 	self.messageMention = {}
 	local pendingChip = false
+	-- Each chunk keeps a leading space, measured but not drawn (lines are drawn trimmed): it
+	-- separates the chunk from the next one. Text glued to the previous chunk with only tags in
+	-- between ('**Test**.', '"<RGB:...>hello') starts one space back, over that separator.
+	local spaceSinceText = true
+	local textFont = nil -- font of the previous text chunk, its separator is a space in it
 	local chipPadding = self.chipPadding or 4
 	local chipFont = self.chipFont -- the label text is drawn smaller (ChatText)
 	-- <TICSFONT:x> (chat): font style of the chunks that follow, nil when regular
@@ -153,6 +164,9 @@ function ISTicsRichTextPanel:paginate()
 			leftText = string.sub(leftText, nextStart);
 			cur = 1
 			if string.find(token, "<") and string.find(token, ">") then
+				if token:match('^%s') or token:match('%s$') then
+					spaceSinceText = true
+				end
 				if not self.lines[lines] then
 					self.lines[lines] = ''
 					self.lineX[lines] = x
@@ -193,6 +207,7 @@ function ISTicsRichTextPanel:paginate()
 					x, y, lineImageHeight = self:processCommand(escSeq, x, y, lineImageHeight, lineHeight);
 				end
 				if escSeq == 'LINE' then
+					spaceSinceText = true
 					messageIndex = messageIndex + 1
 					self.currentWrapIndent = nil
 					-- every message starts regular, also for a render starting at a chunk
@@ -223,6 +238,18 @@ function ISTicsRichTextPanel:paginate()
 				end
 				local chunkText = self.lines[lines] or ''
 				local chunkX = self.lineX[lines] or x
+				local hasText = string.trim(token) ~= ''
+				local glued = hasText and not spaceSinceText and textFont ~= nil and not token:match('^%s')
+					and not self.lines[lines] and not pendingChip
+				if glued then
+					chunkX = math.max(0, x - SpaceWidth(textFont))
+				end
+				if hasText then
+					spaceSinceText = token:match('%s$') ~= nil
+					textFont = self.font
+				else
+					spaceSinceText = true
+				end
 				if chunkText == '' then
 					-- a blank token starting a chunk takes no space (ChunkWidth would measure a space)
 					if string.trim(token) ~= '' then
@@ -268,7 +295,7 @@ function ISTicsRichTextPanel:paginate()
 				else
 					if not self.lines[lines] then
 						self.lines[lines] = ''
-						self.lineX[lines] = x
+						self.lineX[lines] = chunkX
 						self.lineY[lines] = y
 						self.lineMessage[lines] = messageIndex
 						if pendingChip and string.trim(token) ~= '' then
