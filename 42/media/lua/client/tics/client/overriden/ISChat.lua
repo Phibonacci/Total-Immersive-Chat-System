@@ -1899,12 +1899,7 @@ ISChat.addLineInChat = function(message, tabID)
         end
         return
     elseif message:isServerAlert() then
-        ISChat.instance.servermsg = ''
-        if message:isShowAuthor() then
-            ISChat.instance.servermsg = message:getAuthor() .. ': '
-        end
-        ISChat.instance.servermsg = ISChat.instance.servermsg .. message:getText()
-        ISChat.instance.servermsgTimer = 5000
+        -- the on-screen alert is drawn by vanilla ISAlert (OnAlertMessage)
         ISChat.instance.onServerMessage(line)
         return
     else
@@ -2911,7 +2906,7 @@ function ISChat.onToggleRpLog()
     ISChat.instance.ticsModData['isRpLogEnabled'] = ISChat.instance.isRpLogEnabled
     SaveTicsModData()
     if ISChat.instance.isRpLogEnabled then
-        ISChat.sendInfoToCurrentTab(getText('UI_TICS_Messages_rp_log_enabled', File.getAbsolutePath(RpLog.getDirectory())))
+        ISChat.sendInfoToCurrentTab(getText('UI_TICS_Messages_rp_log_enabled', File.getStorageAbsolutePath(RpLog.getDirectory())))
     else
         ISChat.sendInfoToCurrentTab(getText('UI_TICS_Messages_rp_log_disabled'))
     end

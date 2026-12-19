@@ -1,7 +1,8 @@
 -- Journal of the people the player's character met: everyone heard speaking in character,
 -- with their character sheet as last received, the scenes shared with them and private notes.
 --
--- Stored on the client in Zomboid/Lua/TICS/journal/<save name>/<own character name>/
+-- Stored on the client in Zomboid/mod_storage/<mod id>/journal/<save name>/<own character name>/
+-- (Zomboid/Lua/TICS/journal/ before 42.23)
 --   people.txt         one line per person (index, kept in memory)
 --   sheets/<id>.txt    personality & background, OOC notes (read when needed)
 --   scenes/<id>.txt    the last lines of the scenes shared with them
@@ -13,6 +14,7 @@
 -- /say range, so a scene keeps the whole conversation and not only the person's own lines.
 
 local Appearance = require('tics/client/journal/Appearance')
+local File = require('tics/shared/utils/File')
 local CharacterSheetManager = require('tics/client/CharacterSheetManager')
 local ClientSettings = require('tics/client/ClientSettings')
 local Character = require('tics/shared/utils/Character')
@@ -21,7 +23,6 @@ local World = require('tics/shared/utils/World')
 
 local Journal = {}
 
-local ROOT = 'TICS/journal/'
 local SCENE_SPEAKER_MS = 5 * 60 * 1000 -- someone who spoke in the last 5 minutes is in the scene
 local SCENE_MAX_LINES = 200
 local SCENE_TRIM_AT = 260             -- the scene file is trimmed back to SCENE_MAX_LINES past this
@@ -73,7 +74,7 @@ local function Join(fields)
 end
 
 local function ReadLines(path)
-    local reader = getFileReader(path, false)
+    local reader = File.getReader(path)
     if reader == nil then
         return {}
     end
@@ -90,7 +91,7 @@ local function ReadLines(path)
 end
 
 local function WriteLines(path, lines, append)
-    local writer = getFileWriter(path, true, append == true)
+    local writer = File.getWriter(path, append)
     if writer == nil then
         print('TICS error: Journal: cannot write ' .. path)
         return
@@ -122,7 +123,7 @@ local function CurrentDirectory()
     if myName == nil then
         return nil
     end
-    return ROOT .. ClientSettings.getSaveName() .. '/' .. SafeName(myName) .. '/'
+    return File.dataDirectory('journal/') .. ClientSettings.getSaveName() .. '/' .. SafeName(myName) .. '/'
 end
 
 function Journal.makeId(username, name)

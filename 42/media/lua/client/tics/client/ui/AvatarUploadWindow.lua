@@ -329,7 +329,7 @@ end
 -- runs xdg-open and only logs failures), so the path is also copied and shown in the chat
 function AvatarUploadWindow:onOpenFolder()
     AvatarManager:createRequestDirectory()
-    local path = File.getAbsolutePath(AvatarManager:getRequestDirectory())
+    local path = File.getStorageAbsolutePath(AvatarManager:getRequestDirectory())
     showFolderInDesktop(path)
     Clipboard.setClipboard(path)
     local message = getText('UI_TICS_Avatar_path_copied', path)

@@ -3,13 +3,13 @@
 -- In build 42 the global ModData is never written to disk by a multiplayer client
 -- (GameWindow.save only saves the world map when GameClient.clientSave is set),
 -- so anything stored there is lost after a restart. We store the settings in
--- Zomboid/Lua/TICS/settings/<save name>.txt instead. The save name is the same
+-- Zomboid/mod_storage/<mod id>/settings/<save name>.txt instead (Zomboid/Lua/TICS/settings/ before 42.23). The save name is the same
 -- as the one used by the game: '<ip>_<port>_<hashed username>' in multiplayer,
 -- so settings stay per server and per account like they used to in build 41.
 
-local ClientSettings = {}
+local File = require('tics/shared/utils/File')
 
-local SETTINGS_DIRECTORY = 'TICS/settings/'
+local ClientSettings = {}
 
 -- name of the current save ('<ip>_<port>_<hashed username>' in multiplayer), usable in a path
 function ClientSettings.getSaveName()
@@ -22,7 +22,7 @@ function ClientSettings.getSaveName()
 end
 
 local function GetSettingsPath()
-    return SETTINGS_DIRECTORY .. ClientSettings.getSaveName() .. '.txt'
+    return File.dataDirectory('settings/') .. ClientSettings.getSaveName() .. '.txt'
 end
 
 local function SerializeValue(value)
@@ -73,7 +73,7 @@ end
 -- Returns the settings stored on disk as a table, or an empty table if there are none.
 function ClientSettings.load()
     local settings = {}
-    local reader = getFileReader(GetSettingsPath(), false)
+    local reader = File.getReader(GetSettingsPath())
     if reader == nil then
         return settings
     end
@@ -97,7 +97,7 @@ end
 -- Writes the given table to disk, overwriting the previous settings.
 -- Only booleans, numbers, strings and lists of numbers are saved.
 function ClientSettings.save(settings)
-    local writer = getFileWriter(GetSettingsPath(), true, false)
+    local writer = File.getWriter(GetSettingsPath(), false)
     if writer == nil then
         print('TICS error: ClientSettings.save: failed to open settings file: ' .. GetSettingsPath())
         return

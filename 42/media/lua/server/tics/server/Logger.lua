@@ -11,7 +11,7 @@ local function ChatLogPath()
         serverName = 'unknown'
         print('TICS error: Logger: unknown server name, using "unknown" directory for logs')
     end
-    return 'TICS/logs/' .. serverName .. '/tics-chat-log-' .. date .. '.txt'
+    return File.dataDirectory('logs/') .. serverName .. '/tics-chat-log-' .. date .. '.txt'
 end
 
 function Logger.LogChat(type, author, characterName, message, radiosFrequenciesList, target)

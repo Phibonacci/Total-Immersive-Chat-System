@@ -1,6 +1,6 @@
 -- Personal RP log: the in-character lines the player sees in the chat (whisper, low, say,
 -- yell, /me, /do, their radio versions, and dice rolls) are appended as plain text to
--- Zomboid/Lua/TICS/logs/<save name>/<real date> <character name>.txt
+-- Zomboid/mod_storage/<mod id>/logs/<save name>/<real date> <character name>.txt (Zomboid/Lua/TICS/logs/ before 42.23)
 -- The text is the one shown in the chat: a language the character does not know stays
 -- scrambled. A header marks the start of each play session in a file.
 
@@ -9,8 +9,6 @@ local File = require('tics/shared/utils/File')
 local LanguageManager = require('tics/client/languages/LanguageManager')
 
 local RpLog = {}
-
-local DIRECTORY = 'TICS/logs/'
 
 local IN_CHARACTER = {
     whisper = true,
@@ -50,7 +48,7 @@ end
 
 -- relative path in Zomboid/Lua, a new file per real day and character
 function RpLog.getDirectory()
-    return DIRECTORY .. ClientSettings.getSaveName() .. '/'
+    return File.dataDirectory('logs/') .. ClientSettings.getSaveName() .. '/'
 end
 
 local function GetPath()

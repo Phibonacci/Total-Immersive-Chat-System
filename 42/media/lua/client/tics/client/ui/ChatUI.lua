@@ -437,17 +437,6 @@ function ChatUI:prerender()
     if self.titleSeparatorX then
         self:drawRect(self.titleSeparatorX, 4, 1, th - 8, alpha, separator.r, separator.g, separator.b)
     end
-
-    if self.servermsg then
-        local x = getCore():getScreenWidth() / 2 - self:getX()
-        local y = getCore():getScreenHeight() / 4 - self:getY()
-        self:drawTextCentre(self.servermsg, x, y, 1, 0.1, 0.1, 1, UIFont.Title)
-        self.servermsgTimer = self.servermsgTimer - UIManager.getMillisSinceLastRender()
-        if self.servermsgTimer < 0 then
-            self.servermsg = nil
-            self.servermsgTimer = 0
-        end
-    end
 end
 
 local function DrawPill(self, text, x, y, height, alpha, dotColor)
