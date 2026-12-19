@@ -121,7 +121,7 @@ function PlayerBubble:render()
 end
 
 local function BuildPlayerNameString(playerName, playerColor)
-    return StringBuilder.BuildBracketColorString(playerColor) .. playerName
+    return StringBuilder.BuildBracketColorString(ChatTheme.ReadableNameColor(playerColor)) .. playerName
 end
 
 -- channel: 'whisper', 'low', 'say' or 'yell', the voice follows it

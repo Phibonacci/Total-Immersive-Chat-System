@@ -325,6 +325,143 @@ function ISTicsRichTextPanel:paginate()
 	self:setScrollHeight(self.marginTop + y + self.marginBottom);
 end
 
+-- from ISRichTextPanel:render. Additions, off unless the panel sets them (the output is then
+-- vanilla's): textShadowAlpha (a shadow under the text, as a fraction of the text opacity) and
+-- the bold of <TICSFONT> (ticsStyledFonts, see paginate). ChatText has its own render.
+function ISTicsRichTextPanel:render()
+	self.r = 1
+	self.g = 1
+	self.b = 1
+
+	if self.lines == nil then
+		return
+	end
+
+	if self.keybinds then
+		for binding, text in pairs(self.keybinds) do
+			if getKeyName(getCore():getKey(binding)) ~= text then
+				self.textDirty = true
+				break
+			end
+		end
+	end
+
+	if self.clip then self:setStencilRect(0, 0, self.width, self.height) end
+	if self.textDirty then
+		self:paginate()
+	end
+	for c, v in ipairs(self.images) do
+		self:drawTextureScaled(v, self.imageX[c] + self.marginLeft, self.imageY[c] + self.marginTop, self.imageW[c],
+			self.imageH[c], self.contentTransparency, 1, 1, 1)
+	end
+	for c, v in ipairs(self.videos) do
+		v:RenderFrame()
+		self:drawTextureScaled(v, self.videoX[c] + self.marginLeft, self.videoY[c] + self.marginTop, self.videoW[c],
+			self.videoH[c], self.contentTransparency, 1, 1, 1)
+	end
+
+	local alpha = self.contentTransparency
+	local shadowAlpha = (self.textShadowAlpha or 0) * alpha
+	local lineStyle = self.lineStyle or {}
+	local style = nil
+	local function Draw(text, x, y, r, g, b, font)
+		local boldOffset = ISTicsRichTextPanel.GetBoldOffset(font, style)
+		if shadowAlpha > 0.01 then
+			for i = 0, boldOffset do
+				self:drawText(text, x + 1 + i, y + 1, 0, 0, 0, shadowAlpha, font)
+			end
+		end
+		for i = 0, boldOffset do
+			self:drawText(text, x + i, y, r, g, b, alpha, font)
+		end
+	end
+	local function Update(c)
+		if self.rgb[c] then
+			self.r = self.rgb[c].r
+			self.g = self.rgb[c].g
+			self.b = self.rgb[c].b
+		end
+		if self.fonts[c] then
+			self.font = self.fonts[c]
+		end
+		if lineStyle[c] then
+			style = lineStyle[c] ~= 'r' and lineStyle[c] or nil
+		end
+	end
+
+	self.font = self.defaultFont
+	local orient = "left"
+	local c = 1
+	while c <= #self.lines do
+		local v = self.lines[c]
+
+		if self.lineY[c] + self.marginTop + self:getYScroll() >= self:getHeight() then
+			break
+		end
+		Update(c)
+		if self.orient[c] then
+			orient = self.orient[c]
+		end
+
+		if self.marginTop + self:getYScroll() + self.lineY[c] + getTextManager():getFontHeight(self.font) > 0 then
+			if v:contains("&lt;") then
+				v = v:gsub("&lt;", "<")
+			end
+			if v:contains("&gt;") then
+				v = v:gsub("&gt;", ">")
+			end
+
+			if string.trim(v) ~= "" then
+				if orient == "centre" then
+					local lineY = self.lineY[c]
+					local lineLength = 0
+					local c2 = c
+					while (c2 <= #self.lines) and (self.lineY[c2] == lineY) do
+						local font = self.fonts[c2] or self.font
+						lineLength = lineLength + getTextManager():MeasureStringX(font, string.trim(self.lines[c2]))
+						c2 = c2 + 1
+					end
+					local lineX = self.marginLeft + (self.width - self.marginLeft - self.marginRight - lineLength) / 2
+					while (c <= #self.lines) and (self.lineY[c] == lineY) do
+						Update(c)
+						if self.orient[c] then
+							orient = self.orient[c]
+						end
+						Draw(string.trim(self.lines[c]), lineX + self.lineX[c], self.lineY[c] + self.marginTop,
+							self.r, self.g, self.b, self.font)
+						c = c + 1
+					end
+					c = c - 1
+				elseif orient == "right" then
+					self:drawTextRight(string.trim(v), self.lineX[c] + self.marginLeft, self.lineY[c] + self.marginTop,
+						self.r, self.g, self.b, alpha, self.font)
+				else
+					Draw(string.trim(v), self.lineX[c] + self.marginLeft, self.lineY[c] + self.marginTop,
+						self.r, self.g, self.b, self.font)
+				end
+			end
+		end
+		c = c + 1
+	end
+
+	if ISRichTextPanel.drawMargins then
+		self:drawRectBorder(0, 0, self.width, self:getScrollHeight(), 0.5, 1, 1, 1)
+		self:drawRect(self.marginLeft, 0, 1, self:getScrollHeight(), 1, 1, 1, 1)
+		self:drawRect(self.width - self.marginRight, 0, 1, self:getScrollHeight(), 1, 1, 1, 1)
+		self:drawRect(0, self.marginTop, self.width, 1, 1, 1, 1, 1)
+		self:drawRect(0, self:getScrollHeight() - self.marginBottom, self.width, 1, 1, 1, 1, 1)
+	end
+
+	if self.clip then
+		self:clearStencilRect()
+		if self.doRepaintStencil then
+			self:repaintStencilRect(0, 0, self.width, self.height)
+		end
+	end
+
+	self:updateAutoScroll()
+end
+
 function ISTicsRichTextPanel:new(x, y, width, height)
     local o = ISRichTextPanel:new(x, y, width, height)
     setmetatable(o, self)

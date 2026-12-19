@@ -2,6 +2,7 @@ local ISTicsRichTextPanel = require('tics/client/ui/ISTicsRichTextPanel')
 local ChatTheme           = require('tics/client/ui/ChatTheme')
 local Parser              = require('tics/client/parser/Parser')
 local StringBuilder       = require('tics/client/parser/StringBuilder')
+local Typography          = require('tics/client/parser/Typography')
 
 local ABubble = ISTicsRichTextPanel:derive("ABubble")
 
@@ -29,7 +30,28 @@ local function Lerp(start, target, progression)
 end
 
 local function BuildPlayerNameString(playerName, playerColor)
-    return StringBuilder.BuildBracketColorString(playerColor) .. playerName
+    return StringBuilder.BuildBracketColorString(ChatTheme.ReadableNameColor(playerColor)) .. playerName
+end
+
+-- 0 to 1 over the entrance of the bubble, eased out (fast start, slows down at its place)
+function ABubble.EaseOut(progression)
+    progression = math.max(0, math.min(1, progression))
+    local inverse = 1 - progression
+    return 1 - inverse * inverse * inverse
+end
+
+-- opacity factor of a bubble: fade in at its start, fade out at its end (slow then faster).
+-- Sets fadingProgression (the portrait of the player bubble follows it).
+function ABubble.FadeFactor(self, elapsedTime)
+    local fadeIn = ABubble.EaseOut(elapsedTime / ChatTheme.bubbleEnterMs)
+    local fadeOut = 1
+    local remaining = self.timer - elapsedTime
+    if self.messageFinishedScrolling and remaining < ChatTheme.bubbleFadeOutMs then
+        local progression = 1 - math.max(0, remaining) / ChatTheme.bubbleFadeOutMs
+        fadeOut = 1 - progression * progression
+    end
+    self.fadingProgression = fadeIn * fadeOut
+    return self.fadingProgression
 end
 
 -- Returns the bubble width that fits the paginated text with the same padding on
@@ -122,7 +144,8 @@ function ABubble:updateText(x, y)
         self.messageFinishedScrolling = true
     end
     local rawMessage, bubbleMessage = self:parseMessage(length)
-    self.text = (self.titlePrefix or '') .. StringBuilder.BuildFontSizeString('medium') .. bubbleMessage
+    self.text = (self.titlePrefix or '') .. StringBuilder.BuildFontSizeString('medium')
+        .. Typography.Smarten(bubbleMessage)
     self.rawText = rawMessage
     self:paginate()
     self:animateHeight()
@@ -141,9 +164,9 @@ function ABubble:updateText(x, y)
         self.currentProgression = 1
         self.heightOffset = 0
     else
-        local newProgression = delta / (2 * 100)
+        local newProgression = delta / ChatTheme.bubbleEnterMs
         self.currentProgression = self.currentProgression + newProgression
-        self.heightOffset = Lerp(self.heightOffsetStart, 0, self.currentProgression)
+        self.heightOffset = Lerp(self.heightOffsetStart, 0, ABubble.EaseOut(self.currentProgression))
     end
 
     self:setX(x)
@@ -177,19 +200,16 @@ function ABubble:drawBubble()
     local elapsedTime = time - self.startTime
 
     local scale = 1
-    if self.timer - elapsedTime > 1000 or not self.messageFinishedScrolling then
-        self.alpha = self.opacity
-    elseif self.timer - elapsedTime > 0 then
-        local fadingTime = elapsedTime - (self.timer - 1000)
-        self.fadingProgression = (1000 - fadingTime) / 1000
-        self.alpha = self.fadingProgression * self.opacity
-    else
+    if self.messageFinishedScrolling and elapsedTime >= self.timer then
         self.dead = true
         if self.voice then
             self.voice:unsubscribe()
         end
         return
     end
+    local fade = ABubble.FadeFactor(self, elapsedTime)
+    self.alpha = fade * self.opacity
+    self.contentTransparency = fade -- the text fades with the bubble
 
     local leftX = 0
     local leftW = math.floor(10 * 1 / scale)
@@ -231,7 +251,7 @@ function ABubble:drawBubble()
             self.alpha, tint, tint, tint)
     end
 
-    ISRichTextPanel.render(self)
+    ISTicsRichTextPanel.render(self)
     self.previousTime = time
 end
 
@@ -259,7 +279,7 @@ function ABubble:new(
     setmetatable(o, self)
     self.__index = self
     o.titlePrefix = ABubble.buildTitlePrefix(title)
-    o.text = o.titlePrefix .. StringBuilder.BuildFontSizeString('medium') .. text
+    o.text = o.titlePrefix .. StringBuilder.BuildFontSizeString('medium') .. Typography.Smarten(text)
     o.timer = timer * 1000
     o.opacity = opacity / 100
     o.message = message
@@ -269,6 +289,9 @@ function ABubble:new(
     o.messageFinishedScrolling = false
     o.background = true
     o.clip = true -- see animateHeight
+    o.textShadowAlpha = ChatTheme.bubbleTextShadowOpacity
+    o.ticsStyledFonts = true -- markdown bold drawn bold (ISTicsRichTextPanel)
+    o.contentTransparency = 0 -- fades in (drawBubble)
     o.backgroundColor = { r = 0, g = 0, b = 0, a = 0.5 }
     o.borderColor = { r = 0.4, g = 0.4, b = 0.4, a = 1 }
     o.anchorLeft = true

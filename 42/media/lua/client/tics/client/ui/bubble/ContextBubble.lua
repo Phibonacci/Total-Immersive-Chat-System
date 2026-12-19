@@ -3,6 +3,8 @@ local ChatTheme           = require('tics/client/ui/ChatTheme')
 local Coordinates   = require('tics/client/utils/Coordinates')
 local Parser        = require('tics/client/parser/Parser')
 local StringBuilder = require('tics/client/parser/StringBuilder')
+local Typography    = require('tics/client/parser/Typography')
+local ISTicsRichTextPanel = require('tics/client/ui/ISTicsRichTextPanel')
 
 local KeyboardSound = require('tics/client/voice/KeyboardSound')
 
@@ -71,7 +73,7 @@ function ContextBubble:updateText(x, y)
     end
     local rawMessage, bubbleMessage = self:parseMessage(length)
 
-    self.text = StringBuilder.BuildFontSizeString('medium') .. bubbleMessage
+    self.text = StringBuilder.BuildFontSizeString('medium') .. Typography.Smarten(bubbleMessage)
     self.rawText = rawMessage
 
     self:paginate()
@@ -114,19 +116,17 @@ function ContextBubble:drawBubble()
     end
 
     local scale = 1
-    if self.timer - elapsedTime > 1000 or not self.messageFinishedScrolling then
-        self.alpha = self.opacity
-    elseif self.timer - elapsedTime > 0 then
-        local fadingTime = elapsedTime - (self.timer - 1000)
-        self.fadingProgression = (1000 - fadingTime) / 1000
-        self.alpha = self.fadingProgression * self.opacity
-    else
+    if self.messageFinishedScrolling and elapsedTime >= self.timer then
         self.dead = true
         if self.voice then
             self.voice:unsubscribe()
         end
         return
     end
+    -- its entrance is the width opening (introAnimationTime), the fade in only follows it
+    local fade = ABubble.FadeFactor(self, elapsedTime)
+    self.alpha = fade * self.opacity
+    self.contentTransparency = fade
 
     local leftX = 0
     local leftW = math.floor(10 * 1 / scale)
@@ -156,7 +156,7 @@ function ContextBubble:drawBubble()
     self:drawTextureScaled(self.bubbleBot, centerX, botY, centerW, botH, self.alpha, tint, tint, tint)
     self:drawTextureScaled(self.bubbleBotRight, rightX, botY, rightW, botH, self.alpha, tint, tint, tint)
 
-    ISRichTextPanel.render(self)
+    ISTicsRichTextPanel.render(self)
     self.previousTime = time
 end
 
@@ -191,8 +191,8 @@ function ContextBubble:new(message, messageColor, timer, opacity, isVoiceEnabled
     local x, y = screenWidth / 2 - width / 2, 150 - height / 2
 
     self.__index = self
-    setmetatable(self, { __index = ISRichTextPanel })
-    local o = ISRichTextPanel:new(x, y, width, height)
+    setmetatable(self, { __index = ISTicsRichTextPanel })
+    local o = ISTicsRichTextPanel:new(x, y, width, height)
     setmetatable(o, self)
 
     if isVoiceEnabled then
@@ -222,7 +222,8 @@ function ContextBubble:new(message, messageColor, timer, opacity, isVoiceEnabled
     o.dead = false
 
     ISUIElement.initialise(o)
-    o.text = StringBuilder.BuildFontSizeString('medium') .. bubbleMessage
+    o.ticsStyledFonts = true -- markdown bold drawn bold (ISTicsRichTextPanel)
+    o.text = StringBuilder.BuildFontSizeString('medium') .. Typography.Smarten(bubbleMessage)
     width = ABubble.computeFittedWidth(o, 364)
     x = screenWidth / 2 - width / 2
     o:setWidth(width)
@@ -234,6 +235,7 @@ function ContextBubble:new(message, messageColor, timer, opacity, isVoiceEnabled
     o.texturesLoaded = false
     o.alpha = o.opacity
     o.fadingProgression = 1
+    o.textShadowAlpha = ChatTheme.bubbleTextShadowOpacity
     o.defaultLeftMargin = 20
     o.defaultTopMargin = 10
     o.topSpace = 0
