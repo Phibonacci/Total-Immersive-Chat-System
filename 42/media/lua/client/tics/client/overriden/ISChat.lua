@@ -1803,7 +1803,8 @@ ISChat.addLineInChat = function(message, tabID)
         return
     end
 
-    if message:getAuthor() == 'Server' then
+    -- server alerts (servermsg) are added once, below with their own color (onServerMessage)
+    if message:getAuthor() == 'Server' and not message:isServerAlert() then
         ISChat.sendInfoToCurrentTab(line, ChatTheme.systemServer)
     elseif message:getRadioChannel() ~= -1 then -- scripted radio message
         local messageWithoutColorPrefix = message:getText():gsub('*%d+,%d+,%d+*', '')
