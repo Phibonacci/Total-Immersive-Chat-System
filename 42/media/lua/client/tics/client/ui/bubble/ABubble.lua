@@ -40,8 +40,24 @@ function ABubble.EaseOut(progression)
     return 1 - inverse * inverse * inverse
 end
 
--- opacity factor of a bubble: fade in at its start, fade out at its end (slow then faster).
--- Sets fadingProgression (the portrait of the player bubble follows it).
+-- A new bubble of the same speaker replaces this one: it fades out quickly (bubbleReplaceMs)
+-- instead of disappearing, its text frozen (no more voice), then dies. Player and context bubbles.
+function ABubble.Retire(self)
+    if self.retireStart == nil then
+        self.retireStart = Calendar.getInstance():getTimeInMillis()
+    end
+end
+
+-- true when the bubble is over: its time is up, or its replacement fade out (Retire) is done
+function ABubble.IsOver(self, time, elapsedTime)
+    if self.retireStart and time - self.retireStart >= ChatTheme.bubbleReplaceMs then
+        return true
+    end
+    return self.messageFinishedScrolling and elapsedTime >= self.timer
+end
+
+-- opacity factor of a bubble: fade in at its start, fade out at its end (slow then faster), or
+-- quick fade out when replaced (Retire). Sets fadingProgression (the portrait follows it).
 function ABubble.FadeFactor(self, elapsedTime)
     local fadeIn = ABubble.EaseOut(elapsedTime / ChatTheme.bubbleEnterMs)
     local fadeOut = 1
@@ -49,6 +65,11 @@ function ABubble.FadeFactor(self, elapsedTime)
     if self.messageFinishedScrolling and remaining < ChatTheme.bubbleFadeOutMs then
         local progression = 1 - math.max(0, remaining) / ChatTheme.bubbleFadeOutMs
         fadeOut = 1 - progression * progression
+    end
+    if self.retireStart then
+        local progression = (self.startTime + elapsedTime - self.retireStart) / ChatTheme.bubbleReplaceMs
+        progression = math.max(0, math.min(1, progression))
+        fadeOut = fadeOut * (1 - progression)
     end
     self.fadingProgression = fadeIn * fadeOut
     return self.fadingProgression
@@ -131,29 +152,32 @@ function ABubble:updateText(x, y)
     local elapsedTime = time - self.startTime
     local delta = time - self.previousTime
 
-    local length = nil
-    if self.voice ~= nil then
-        length = self.voice:currentMessageIndex()
-        if not self.messageFinishedScrolling and length == self.fullMessageLength then
+    -- a replaced bubble (Retire) keeps its text as it was, and no longer keeps its voice alive
+    if not self.retireStart then
+        local length = nil
+        if self.voice ~= nil then
+            length = self.voice:currentMessageIndex()
+            if not self.messageFinishedScrolling and length == self.fullMessageLength then
+                self.messageFinishedScrolling = true
+                -- if the bubble is following the voice speed we want it to stay alive at least
+                -- until 2s after all the text appeared
+                self.timer = math.max(elapsedTime + 2000, self.timer)
+            end
+        else
             self.messageFinishedScrolling = true
-            -- if the bubble is following the voice speed we want it to stay alive at least
-            -- until 2s after all the text appeared
-            self.timer = math.max(elapsedTime + 2000, self.timer)
         end
-    else
-        self.messageFinishedScrolling = true
-    end
-    local rawMessage, bubbleMessage = self:parseMessage(length)
-    self.text = (self.titlePrefix or '') .. StringBuilder.BuildFontSizeString('medium')
-        .. Typography.Smarten(bubbleMessage)
-    self.rawText = rawMessage
-    self:paginate()
-    self:animateHeight()
-    -- the bubble grows upward: keep its bottom (and the portrait drawn on it) in place
-    y = y - (self:getHeight() - heightBefore)
+        local rawMessage, bubbleMessage = self:parseMessage(length)
+        self.text = (self.titlePrefix or '') .. StringBuilder.BuildFontSizeString('medium')
+            .. Typography.Smarten(bubbleMessage)
+        self.rawText = rawMessage
+        self:paginate()
+        self:animateHeight()
+        -- the bubble grows upward: keep its bottom (and the portrait drawn on it) in place
+        y = y - (self:getHeight() - heightBefore)
 
-    if self.voice then
-        self.voice:subscribe()
+        if self.voice then
+            self.voice:subscribe()
+        end
     end
     if not self.texturesLoaded then
         self:loadTextures()
@@ -200,7 +224,7 @@ function ABubble:drawBubble()
     local elapsedTime = time - self.startTime
 
     local scale = 1
-    if self.messageFinishedScrolling and elapsedTime >= self.timer then
+    if ABubble.IsOver(self, time, elapsedTime) then
         self.dead = true
         if self.voice then
             self.voice:unsubscribe()

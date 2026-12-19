@@ -20,6 +20,7 @@ local CharacterSheetWindow   = require('tics/client/ui/CharacterSheetWindow')
 local TicsColorPicker        = require('tics/client/ui/TicsColorPicker')
 local ChatText               = require('tics/client/ui/Chat/ChatText')
 
+local ABubble                = require('tics/client/ui/bubble/ABubble')
 local ContextBubble          = require('tics/client/ui/bubble/ContextBubble')
 local PlayerBubble           = require('tics/client/ui/bubble/PlayerBubble')
 local RadioBubble            = require('tics/client/ui/bubble/RadioBubble')
@@ -1159,17 +1160,21 @@ function CreatePlayerBubble(author, type, message, color, voiceEnabled, voicePit
     local portrait = (TicsServerSettings and ISChat.instance.isPortraitEnabled and TicsServerSettings['options']['portrait'])
         or 1
     local isAction = type == 'me'
-    if type ~= 'do' then
-        if ISChat.instance.bubble[author] then
-            ISChat.instance.bubble[author].dead = true
+    -- a bubble replaced by a new one fades out quickly (ABubble.Retire), drawn under it
+    ISChat.instance.retiringBubbles = ISChat.instance.retiringBubbles or {}
+    local function RetireBubble(bubble)
+        if bubble and not bubble.dead then
+            ABubble.Retire(bubble)
+            table.insert(ISChat.instance.retiringBubbles, bubble)
         end
+    end
+    if type ~= 'do' then
+        RetireBubble(ISChat.instance.bubble[author])
         ISChat.instance.bubble[author] = PlayerBubble:new(
             authorObj, isAction, message, color, timer, opacity, voiceEnabled, voicePitch, portrait, showPlayerName,
             authorName, authorColor, title, type)
     else
-        if ISChat.instance.contextBubble then
-            ISChat.instance.contextBubble.dead = true
-        end
+        RetireBubble(ISChat.instance.contextBubble)
         ISChat.instance.contextBubble = ContextBubble:new(message, color, timer, opacity, voiceEnabled, voicePitch)
     end
     -- the player is not typing anymore if his bubble appears
@@ -1959,6 +1964,7 @@ function ISChat:prerender()
         instance.radioBubble,
         instance.vehicleRadioBubble,
         instance.playerRadioBubble,
+        instance.retiringBubbles or {},
         instance.bubble,
         instance.typingDots
     }

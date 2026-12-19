@@ -53,7 +53,8 @@ function ContextBubble:parseMessage(length)
 end
 
 function ContextBubble:updateText(x, y)
-    if not self.isBubbleReady then
+    -- a replaced bubble (ABubble.Retire) keeps its text and place while it fades out
+    if not self.isBubbleReady or self.retireStart then
         return
     end
     local time = Calendar.getInstance():getTimeInMillis()
@@ -116,7 +117,7 @@ function ContextBubble:drawBubble()
     end
 
     local scale = 1
-    if self.messageFinishedScrolling and elapsedTime >= self.timer then
+    if ABubble.IsOver(self, time, elapsedTime) then
         self.dead = true
         if self.voice then
             self.voice:unsubscribe()

@@ -58,6 +58,7 @@ local ChatTheme = {
     bubbleGrowMs   = 120, -- time for a bubble to grow by one line when a new line starts
     bubbleEnterMs  = 220, -- a new bubble fades in while it rises to its place (slowing down)
     bubbleFadeOutMs = 1000, -- end of a bubble: slow at first, faster at the end
+    bubbleReplaceMs = 350, -- a bubble replaced by a new one of the same speaker fades out quickly
     bubbleTextShadowOpacity = 0.6, -- the ground shows through the bubble, the text gets a shadow
 
     -- a new message fades in over this time (milliseconds)
