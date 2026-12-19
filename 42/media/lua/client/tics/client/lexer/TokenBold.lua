@@ -3,9 +3,9 @@ local AToken = require('tics/client/lexer/AToken')
 local TokenBold = {}
 
 TokenBold.color = {
-    255,
-    28,
-    77
+    227,
+    210,
+    122
 }
 
 function TokenBold:new(message, childs)

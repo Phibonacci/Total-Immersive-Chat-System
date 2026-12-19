@@ -47,9 +47,24 @@ function ChatText:render()
     local yScroll = self:getYScroll()
     local hasContentAbove = yScroll < 0
 
-    -- opacity of a line: scrolled under the tabs and age in HUD mode
+    -- the newest message fades in (eased), set when it is added (ISChat AddMessageToTab)
+    local fadeIn = 1
+    if self.newestMessageArrival then
+        local progress = (getTimestampMs() - self.newestMessageArrival) / ChatTheme.messageFadeInMs
+        if progress >= 1 then
+            self.newestMessageArrival = nil
+        else
+            progress = math.max(0, progress)
+            fadeIn = progress * progress * (3 - 2 * progress)
+        end
+    end
+
+    -- opacity of a line: scrolled under the tabs, age in HUD mode, fade in of a new message
     local function LineAlpha(c)
         local alpha = self.contentTransparency
+        if fadeIn < 1 and (lineMessage[c] or lastMessage) == lastMessage then
+            alpha = alpha * fadeIn
+        end
         if hudWeight > 0 then
             local age = lastMessage - (lineMessage[c] or lastMessage)
             local recency = math.max(0, math.min(1, 1 - age * ChatTheme.hudFadePerMessage))

@@ -3,9 +3,9 @@ local AToken = require('tics/client/lexer/AToken')
 local TokenItalic = {}
 
 TokenItalic.color = {
-    93,
-    255,
-    60
+    224,
+    163,
+    238
 }
 
 function TokenItalic:new(message, childs)

@@ -204,7 +204,7 @@ option TICS.HideCallout
 option TICS.MarkdownOneAsteriskColor
 {
 	type = string,
-	default = #F676FF,
+	default = #E0A3EE,
 
 	page = TICS,
 	translation = TICS_MarkdownOneAsteriskColor,
@@ -212,7 +212,7 @@ option TICS.MarkdownOneAsteriskColor
 option TICS.MarkdownTwoAsterisksColor
 {
 	type = string,
-	default = #D2D200,
+	default = #E3D27A,
 
 	page = TICS,
 	translation = TICS_MarkdownTwoAsterisksColor,

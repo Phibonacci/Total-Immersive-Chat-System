@@ -39,6 +39,22 @@ local function ChunkWidth(font, text, style)
 	return getTextManager():MeasureStringX(font, text .. ' ') + ISTicsRichTextPanel.GetBoldOffset(font, style)
 end
 
+-- true when a chunk of the row at `y` (chunks before `lastChunk` included) has text
+function ISTicsRichTextPanel:rowHasText(lastChunk, y)
+	for i = lastChunk, 1, -1 do
+		local lineY = self.lineY[i]
+		if lineY ~= nil then
+			if lineY < y then
+				return false
+			end
+			if self.lines[i] and string.trim(self.lines[i]) ~= '' then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 function ISTicsRichTextPanel:paginate()
 	local lines = 1;
 	self.textDirty = false;
@@ -289,7 +305,9 @@ function ISTicsRichTextPanel:paginate()
 				self.lineMessage[lines] = messageIndex
 				local lineHeight = getTextManager():getFontFromEnum(self.font):getLineHeight();
 				y = y + lineHeight
-			elseif self.lines[lines] and self.lines[lines] ~= '' then
+			elseif self:rowHasText(lines, y) then
+				-- the text can end with tags after the last word (<TICSFONT:r> closes every
+				-- formatted message): the last row still takes its height
 				local lineHeight = getTextManager():getFontFromEnum(self.font):getLineHeight();
 				if lineHeight < lineImageHeight then
 					lineHeight = lineImageHeight;

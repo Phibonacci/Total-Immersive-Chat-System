@@ -1362,6 +1362,7 @@ local function AddMessageToTab(tabID, language, time, formattedMessage, line, ch
     end
     chatText.text = newText
     chatText:paginate()
+    chatText.newestMessageArrival = getTimestampMs() -- fade in (ChatText)
     if scrolledToBottom then
         chatText:scrollToBottom()
     end

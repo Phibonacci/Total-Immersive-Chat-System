@@ -57,6 +57,9 @@ local ChatTheme = {
     bubbleTint     = 0.72,
     bubbleGrowMs   = 120, -- time for a bubble to grow by one line when a new line starts
 
+    -- a new message fades in over this time (milliseconds)
+    messageFadeInMs = 350,
+
     -- HUD mode (chat not focused): how fast older messages fade out
     hudFadePerMessage = 0.16,
 
