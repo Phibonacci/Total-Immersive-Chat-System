@@ -106,18 +106,33 @@ function ISTicsRichTextPanel:paginate()
 	while not bDone do
         local openingBracket = string.find(leftText, "<", cur+2)
 		cur = string.find(leftText, " ", cur+1);
+		-- the token ends at the next space (kept at the start of the rest, as the separator) or
+		-- just before the next tag (the rest starts at the tag)
+		local endsBeforeTag = false
         if cur == nil and openingBracket ~= nil or (openingBracket and openingBracket < cur) then
             cur = openingBracket - 1
+			endsBeforeTag = true
         end
 		if cur ~= nil then
 			local token = string.sub(leftText, 0, cur);
+			local nextStart = cur
+			if endsBeforeTag then
+				nextStart = cur + 1
+			end
             local leftTokenBracket = string.find(token, "<")
             local rightTokenBracket = string.find(token, ">")
 			if leftTokenBracket and rightTokenBracket then -- handle missing ' ' after '>'
-				cur = rightTokenBracket + 1;
-				token = string.sub(leftText, 0, cur - 1);
+				if leftTokenBracket > 1 and string.trim(string.sub(token, 1, leftTokenBracket - 1)) ~= '' then
+					-- text glued before the tag: the '<' search above starts 2 characters ahead,
+					-- a one character word right after a tag ('<RGB:...>"<RGB:...>') is missed.
+					-- The word first, the tag next turn (it was dropped with the tag).
+					nextStart = leftTokenBracket;
+				else
+					nextStart = rightTokenBracket + 1;
+				end
+				token = string.sub(leftText, 0, nextStart - 1);
 			end
-			leftText = string.sub(leftText, cur);
+			leftText = string.sub(leftText, nextStart);
 			cur = 1
 			if string.find(token, "<") and string.find(token, ">") then
 				if not self.lines[lines] then
