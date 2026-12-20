@@ -581,6 +581,13 @@ local function CreateChat()
 
     ISChat.instance:setVisible(true)
 
+    -- 0x0 element behind every window: never takes the mouse, renders even when the chat is closed
+    ISChat.worldLayer = ISUIElement:new(0, 0, 0, 0)
+    ISChat.worldLayer:initialise()
+    ISChat.worldLayer.prerender = ISChat.renderWorldOverlays
+    ISChat.worldLayer:addToUIManager()
+    ISChat.worldLayer:backMost()
+
     Events.OnAddMessage.Add(ISChat.addLineInChat)
     Events.OnMouseDown.Add(ISChat.unfocusEvent)
     Events.OnKeyPressed.Add(ISChat.onToggleChatBox)
@@ -1965,6 +1972,14 @@ function ISChat:prerender()
         end
     end
 
+    ChatUI.prerender(self)
+end
+
+-- bubbles, typing dots and name tags are drawn in the world, not in the chat window:
+-- they are drawn by an invisible layer (ISChat.worldLayer) that keeps rendering when the chat is closed
+function ISChat.renderWorldOverlays()
+    local instance = ISChat.instance
+    if instance == nil then return end
     local allBubbles = {
         instance.radioBubble,
         instance.vehicleRadioBubble,
@@ -1993,7 +2008,6 @@ function ISChat:prerender()
     if not ok then
         print('TICS error: NameTags: ' .. tostring(err))
     end
-    ChatUI.prerender(self)
 end
 
 function IsOnlyCommand(text)

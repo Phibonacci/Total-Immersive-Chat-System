@@ -2,7 +2,7 @@
 -- the introductions: the name a character gave, or the description of a stranger. The game's
 -- own name above the characters cannot be changed by a mod: the admin turns it off with the
 -- server settings DisplayUserName and ShowFirstAndLastName.
--- Drawn from ISChat:prerender like the bubbles and typing dots.
+-- Drawn by ISChat.renderWorldOverlays like the bubbles and typing dots.
 
 local ChatTheme = require('tics/client/ui/ChatTheme')
 local Coordinates = require('tics/client/utils/Coordinates')
@@ -144,7 +144,7 @@ local function Mode()
     return ISChat and ISChat.instance and ISChat.instance.nameTagsMode or 'always'
 end
 
--- called every frame from ISChat:prerender
+-- called every frame from ISChat.renderWorldOverlays
 function NameTags.render()
     local mode = Mode()
     if not NameTags.isEnabled() or mode == 'never' then
