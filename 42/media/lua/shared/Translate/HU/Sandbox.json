@@ -19,6 +19,8 @@
     "Sandbox_TICS_IntroductionsStaffSeeNames"    : "Bemutatkozás: az adminok és a moderátorok mindig látják a valódi neveket",
     "Sandbox_TICS_NameTagsEnabled"               : "A karakterek feletti neveket a TICS rajzolja a bemutatkozások szerint\nKapcsold ki a DisplayUserName és ShowFirstAndLastName szerverbeállítást",
     "Sandbox_TICS_NameTagsStaffColors"           : "Nevek a karakterek felett: adminok pirossal, moderátorok kékkel",
+    "Sandbox_TICS_RenameEnabled"                 : "A játékosok átnevezhetik a karakterüket (/name Keresztnév Vezetéknév)",
+    "Sandbox_TICS_RenameCooldownHours"           : "Átnevezés: órák (valós idő) egy fiók két átnevezése között (0 = nincs korlát)",
     "Sandbox_TICS_BubblePortrait_help"           : "Játékosportré megjelenítése a buborék bal oldalán.\nAz egyéni avatarok helye: Zomboid/Lua/avatars/username.png a szerveren.\nHa a felhasználónévhez nem található kép, az alapértelmezett portré jelenik meg.\n1 = Nincs\n2 = Alapértelmezett\n 3 = Steam avatar\n4 = Egyéni",
     "Sandbox_TICS_BubblePortrait_Values_option1" : "Nincs",
     "Sandbox_TICS_BubblePortrait_Values_option2" : "Egyéni és alapértelmezett",

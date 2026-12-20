@@ -85,4 +85,17 @@ function CharacterSheets.clear(username, firstName, lastName)
     ModData.add(MOD_DATA_KEY, all)
 end
 
+-- /name: the sheet follows the character to its new name
+function CharacterSheets.rename(username, oldFirstName, oldLastName, newFirstName, newLastName)
+    local all = ModData.getOrCreate(MOD_DATA_KEY)
+    local oldKey = GetKey(username, oldFirstName, oldLastName)
+    local newKey = GetKey(username, newFirstName, newLastName)
+    if oldKey == newKey then
+        return
+    end
+    all[newKey] = all[oldKey]
+    all[oldKey] = nil
+    ModData.add(MOD_DATA_KEY, all)
+end
+
 return CharacterSheets

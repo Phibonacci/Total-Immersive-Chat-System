@@ -399,6 +399,30 @@ function AvatarManager:rejectAvatar(admin, username, firstName, lastName, checks
     self:notifyAvatarProcessed(username, firstName, lastName, checksum)
 end
 
+-- /name: the approved avatar and the pending request follow the character to its new name.
+-- The clients drop the old ones, the new ones are sent by sendAvatars like any other.
+function AvatarManager:renameCharacter(username, oldFirstName, oldLastName, newFirstName, newLastName)
+    if AvatarIO.createFileName(username, oldFirstName, oldLastName)
+        == AvatarIO.createFileName(username, newFirstName, newLastName)
+    then
+        return
+    end
+    local approved = AvatarIO.loadPlayerAvatarFromNames('approved', username, oldFirstName, oldLastName)
+    if approved then
+        AvatarIO.savePlayerAvatar(username, newFirstName, newLastName, approved['extension'], approved['data'], 'approved')
+        SetApprovedIndex(username, newFirstName, newLastName, true)
+        self:deleteAvatarOf(username, oldFirstName, oldLastName)
+    end
+    self:loadPendingAvatars()
+    local pending = self.pendingAvatarsShared[AvatarIO.createFileName(username, oldFirstName, oldLastName)]
+    if pending then
+        self:registerAvatarRequest(username, newFirstName, newLastName,
+            pending['extension'], pending['checksum'], pending['data'])
+        self:removePendingAvatarAndDeleteFile(username, oldFirstName, oldLastName)
+        self:notifyAvatarProcessed(username, oldFirstName, oldLastName, pending['checksum'])
+    end
+end
+
 local function CreateAvatarManager()
     local o = {}
     setmetatable(o, AvatarManager)

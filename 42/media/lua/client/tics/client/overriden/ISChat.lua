@@ -68,6 +68,7 @@ ISChat.ticsCommand[3] = { name = 'roll', command = '/roll', shortCommand = nil }
 ISChat.ticsCommand[4] = { name = 'language', command = '/language', shortCommand = '/la' }
 ISChat.ticsCommand[5] = { name = 'introduce', command = '/introduce', shortCommand = nil }
 ISChat.ticsCommand[6] = { name = 'resetintroductions', command = '/resetintroductions', shortCommand = nil }
+ISChat.ticsCommand[7] = { name = 'name', command = '/name', shortCommand = nil }
 
 -- channels where characters are called by the name they gave (introductions)
 local IntroductionChannels = {
@@ -864,6 +865,19 @@ local function ProcessTicsCommand(ticsCommand, message)
             return false
         end
         ClientSend.sendIntroduce(arguments, nil)
+    elseif ticsCommand['name'] == 'name' then
+        -- /name First Last: the first word is the first name, the rest the last name
+        local options = TicsServerSettings and TicsServerSettings['options']
+        if options == nil or options['rename'] ~= true then
+            ISChat.sendErrorToCurrentTab(getText('UI_TICS_Rename_disabled'))
+            return false
+        end
+        local firstName, lastName = (arguments or ''):match('^(%S+)%s+(.-)%s*$')
+        if firstName == nil or lastName == '' then
+            ISChat.sendErrorToCurrentTab(getText('UI_TICS_Rename_usage'))
+            return false
+        end
+        ClientSend.sendRename(firstName, lastName)
     elseif ticsCommand['name'] == 'resetintroductions' then
         -- admins: everybody forgets every introduction (tests, fresh start)
         if not Character.isAdmin(getPlayer()) then
@@ -2976,6 +2990,18 @@ function ISChat.setIntroduceName(name)
         ISChat.instance.ticsModData[key] = name
         SaveTicsModData()
     end
+end
+
+-- /name: the name given in the introduce panel follows the character
+function ISChat.renameIntroduceName(oldFirstName, oldLastName, newFirstName, newLastName)
+    local data = ISChat.instance and ISChat.instance.ticsModData
+    local oldKey = 'introduceAs_' .. oldFirstName .. '_' .. oldLastName
+    if data == nil or data[oldKey] == nil then
+        return
+    end
+    data['introduceAs_' .. newFirstName .. '_' .. newLastName] = data[oldKey]
+    data[oldKey] = nil
+    SaveTicsModData()
 end
 
 -- the tutorial is shown once per server (the chat settings restart it)

@@ -19,6 +19,8 @@
     "Sandbox_TICS_IntroductionsStaffSeeNames"    : "การแนะนำตัว: แอดมินและผู้ดูแลเห็นชื่อจริงเสมอ",
     "Sandbox_TICS_NameTagsEnabled"               : "TICS แสดงชื่อเหนือตัวละครตามการแนะนำตัว\nปิดการตั้งค่าเซิร์ฟเวอร์ DisplayUserName และ ShowFirstAndLastName",
     "Sandbox_TICS_NameTagsStaffColors"           : "ชื่อเหนือตัวละคร: แอดมินเป็นสีแดง ผู้ดูแลเป็นสีน้ำเงิน",
+    "Sandbox_TICS_RenameEnabled"                 : "ผู้เล่นสามารถเปลี่ยนชื่อตัวละครได้ (/name ชื่อ นามสกุล)",
+    "Sandbox_TICS_RenameCooldownHours"           : "เปลี่ยนชื่อ: จำนวนชั่วโมง (เวลาจริง) ระหว่างการเปลี่ยนชื่อสองครั้งของบัญชี (0 = ไม่จำกัด)",
     "Sandbox_TICS_BubblePortrait_help"           : "แสดงภาพผู้เล่นทางซ้ายของบับเบิล\nอวาตาร์ที่กำหนดเองอยู่ที่: Zomboid/Lua/avatars/username.png บนเซิร์ฟเวอร์\nหากไม่พบรูปของชื่อผู้ใช้นั้น จะใช้ภาพแบบดั้งเดิมของเกม\n1 = ไม่มี\n2 = ดั้งเดิม\n 3 = อวาตาร์ Steam\n4 = กำหนดเอง",
     "Sandbox_TICS_BubblePortrait_Values_option1" : "ไม่มี",
     "Sandbox_TICS_BubblePortrait_Values_option2" : "กำหนดเองและดั้งเดิม",

@@ -487,6 +487,93 @@ RecvServer['AdminResetIntroductions'] = function(player, args)
     ServerSend.Command(player, 'IntroductionsReset', { reset = true })
 end
 
+-- /name First Last (sandbox option, off by default): the character takes a new name, and what
+-- TICS keeps about them follows it (sheet, languages, introductions, avatar). The server saves
+-- the player, the name is kept; the clients update their copy of the character.
+local NAME_MAX_LENGTH = 30
+-- the name is part of file names (avatars, journal), of the keys ('_' separates the parts)
+-- and of the rich text of the chat
+local NAME_FORBIDDEN = '[%c%d<>%[%]{}|\\/:%*%?"_%%@#%$&=%+~`%^;,!%(%)]'
+-- last rename of each account (real time, ms), for the cooldown: kept by the server only
+local RENAMES_KEY = 'ticsRenames'
+
+local function CleanNamePart(name)
+    if type(name) ~= 'string' then
+        return nil
+    end
+    name = name:gsub('^%s+', ''):gsub('%s+$', ''):gsub('%s+', ' ')
+    if name == '' or #name > NAME_MAX_LENGTH or name:find(NAME_FORBIDDEN) then
+        return nil
+    end
+    return name
+end
+
+RecvServer['Rename'] = function(player, args)
+    if SandboxVars.TICS.RenameEnabled ~= true then
+        ServerSend.RenameResult(player, 'disabled')
+        return
+    end
+    if type(args) ~= 'table' then
+        return
+    end
+    local newFirstName = CleanNamePart(args['firstName'])
+    local newLastName = CleanNamePart(args['lastName'])
+    if newFirstName == nil or newLastName == nil then
+        ServerSend.RenameResult(player, 'invalid')
+        return
+    end
+    local username = player:getUsername()
+    local oldFirstName, oldLastName = Character.getFirstAndLastName(player)
+    if newFirstName == oldFirstName and newLastName == oldLastName then
+        ServerSend.RenameResult(player, 'done', newFirstName, newLastName)
+        return
+    end
+    local renames = ModData.getOrCreate(RENAMES_KEY)
+    local now = Calendar.getInstance():getTimeInMillis()
+    local cooldownMs = (SandboxVars.TICS.RenameCooldownHours or 0) * 60 * 60 * 1000
+    local last = renames[username]
+    if cooldownMs > 0 and type(last) == 'number' and now - last < cooldownMs then
+        ServerSend.RenameResult(player, 'cooldown', nil, nil, math.ceil((cooldownMs - (now - last)) / 60000))
+        return
+    end
+    renames[username] = now
+    ModData.add(RENAMES_KEY, renames)
+
+    CharacterSheets.rename(username, oldFirstName, oldLastName, newFirstName, newLastName)
+    KnownLanguages.rename(username, oldFirstName, oldLastName, newFirstName, newLastName)
+    local affected = Introductions.rename(username, oldFirstName, oldLastName, newFirstName, newLastName)
+    local descriptor = player:getDescriptor()
+    descriptor:setForename(newFirstName)
+    descriptor:setSurname(newLastName)
+    AvatarManager:renameCharacter(username, oldFirstName, oldLastName, newFirstName, newLastName)
+    AvatarManager:sendOwnPendingAvatar(player)
+    print('TICS info: ' .. username .. ' renamed their character "' .. oldFirstName .. ' ' .. oldLastName
+        .. '" to "' .. newFirstName .. ' ' .. newLastName .. '"')
+
+    local renamed = {
+        username = username,
+        oldFirstName = oldFirstName,
+        oldLastName = oldLastName,
+        firstName = newFirstName,
+        lastName = newLastName,
+    }
+    affected[username] = true
+    local players = World.getOnlinePlayers()
+    for index = 0, players:size() - 1 do
+        local other = players:get(index)
+        -- every client updates its copy of the character (names shown, journal)
+        ServerSend.Command(other, 'CharacterRenamed', renamed)
+        if Introductions.isEnabled() and affected[other:getUsername()] then
+            ServerSend.Introductions(other, Introductions.getKnown(other), Introductions.getKnownBy(other))
+        end
+    end
+    ServerSend.KnownLanguages(player, KnownLanguages.get(player))
+    if IsCharacterSheetEnabled() then
+        ServerSend.CharacterSheet(player, player, CharacterSheets.get(player))
+    end
+    ServerSend.RenameResult(player, 'done', newFirstName, newLastName)
+end
+
 local function OnClientCommand(module, command, player, args)
     if module == 'TICS' and not isServer() then
         print('TICS SP: server received ' .. tostring(command)) -- TODO SP experiment

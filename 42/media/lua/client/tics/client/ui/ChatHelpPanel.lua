@@ -62,6 +62,10 @@ local COMMANDS = {
             return introductions ~= nil and introductions['enabled'] == true
         end,
     },
+    {
+        command = 'name', example = 'John Smith', text = 'UI_TICS_Help_name',
+        visible = function(settings) return settings['options']['rename'] == true end,
+    },
 }
 
 local BUTTONS = {

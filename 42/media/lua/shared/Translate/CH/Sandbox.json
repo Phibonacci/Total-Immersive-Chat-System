@@ -19,6 +19,8 @@
     "Sandbox_TICS_IntroductionsStaffSeeNames"    : "自我介紹: 管理員和版主總是能看到真實名字",
     "Sandbox_TICS_NameTagsEnabled"               : "由 TICS 在角色上方顯示名字, 依據自我介紹\n請關閉伺服器設定 DisplayUserName 和 ShowFirstAndLastName",
     "Sandbox_TICS_NameTagsStaffColors"           : "角色上方的名字: 管理員為紅色, 版主為藍色",
+    "Sandbox_TICS_RenameEnabled"                 : "玩家可以替角色改名 (/name 名 姓)",
+    "Sandbox_TICS_RenameCooldownHours"           : "改名：同一帳號兩次改名之間的間隔（現實時間，小時）(0 = 不限制)",
     "Sandbox_TICS_BubblePortrait_help"           : "在對話氣泡左側顯示玩家頭像.\n自訂頭像放在伺服器的: Zomboid/Lua/avatars/username.png\n若找不到該使用者名稱對應的圖片, 將使用原版肖像.\n1 = 無\n2 = 原版\n 3 = Steam 頭像\n4 = 自訂",
     "Sandbox_TICS_BubblePortrait_Values_option1" : "無",
     "Sandbox_TICS_BubblePortrait_Values_option2" : "自訂和原版",

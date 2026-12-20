@@ -71,6 +71,13 @@ function ServerSend.Introductions(player, known, knownBy)
     ServerSend.Command(player, 'Introductions', { count = #known, known = known, knownByCount = #knownBy, knownBy = knownBy })
 end
 
+-- answer to /name: result is 'done', 'disabled', 'invalid' or 'cooldown'
+function ServerSend.RenameResult(player, result, firstName, lastName, remainingMinutes)
+    ServerSend.Command(player, 'RenameResult', {
+        result = result, firstName = firstName, lastName = lastName, remainingMinutes = remainingMinutes,
+    })
+end
+
 function ServerSend.Print(player, message)
     ServerSend.Command(player, 'ServerPrint', { message = message })
 end

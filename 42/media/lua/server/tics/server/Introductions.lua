@@ -88,6 +88,49 @@ function Introductions.introduce(speaker, listener, knownAs)
     return entry, reverse
 end
 
+-- /name: the character keeps who they know and who knows them (by the name they were
+-- introduced with), on both sides of each introduction. Returns the usernames of the
+-- characters on the other side (their lists changed), as a set.
+function Introductions.rename(username, oldFirstName, oldLastName, newFirstName, newLastName)
+    local oldKey = Key(username, oldFirstName, oldLastName)
+    local newKey = Key(username, newFirstName, newLastName)
+    local affected = {}
+    if oldKey == newKey then
+        return affected
+    end
+    local all = ModData.getOrCreate(MOD_DATA_KEY)
+    local knownBy = ModData.getOrCreate(KNOWN_BY_KEY)
+    -- who the character knows: the character is in the "known by" list of each of them
+    local known = all[oldKey]
+    all[oldKey] = nil
+    all[newKey] = known
+    for speakerKey, entry in pairs(known or {}) do
+        local reverse = knownBy[speakerKey] and knownBy[speakerKey][oldKey]
+        if reverse then
+            knownBy[speakerKey][oldKey] = nil
+            reverse.firstName, reverse.lastName = newFirstName, newLastName
+            knownBy[speakerKey][newKey] = reverse
+        end
+        affected[entry.username] = true
+    end
+    -- who knows the character: the character is in the "known" list of each of them
+    local knowers = knownBy[oldKey]
+    knownBy[oldKey] = nil
+    knownBy[newKey] = knowers
+    for listenerKey, reverse in pairs(knowers or {}) do
+        local entry = all[listenerKey] and all[listenerKey][oldKey]
+        if entry then
+            all[listenerKey][oldKey] = nil
+            entry.firstName, entry.lastName = newFirstName, newLastName
+            all[listenerKey][newKey] = entry
+        end
+        affected[reverse.username] = true
+    end
+    ModData.add(MOD_DATA_KEY, all)
+    ModData.add(KNOWN_BY_KEY, knownBy)
+    return affected
+end
+
 -- every character forgets every introduction (admins, for tests or a fresh start)
 function Introductions.resetAll()
     ModData.add(MOD_DATA_KEY, {})

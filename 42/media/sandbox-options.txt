@@ -143,6 +143,24 @@ option TICS.NameTagsStaffColors
 	page = TICS,
 	translation = TICS_NameTagsStaffColors,
 }
+option TICS.RenameEnabled
+{
+	type = boolean,
+	default = false,
+
+	page = TICS,
+	translation = TICS_RenameEnabled,
+}
+option TICS.RenameCooldownHours
+{
+	type = integer,
+	min = 0,
+	max = 720,
+	default = 0,
+
+	page = TICS,
+	translation = TICS_RenameCooldownHours,
+}
 option TICS.BubbleTimerInSeconds
 {
 	type = integer,

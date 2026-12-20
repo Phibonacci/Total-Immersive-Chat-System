@@ -179,6 +179,7 @@ local function SetMessageTypeSettings()
             ['journal'] = SandboxVars.TICS.JournalEnabled,
             ['nameTags'] = SandboxVars.TICS.NameTagsEnabled,
             ['nameTagsStaffColors'] = SandboxVars.TICS.NameTagsStaffColors,
+            ['rename'] = SandboxVars.TICS.RenameEnabled,
             ['introductions'] = {
                 ['enabled'] = SandboxVars.TICS.IntroductionsEnabled,
                 ['factionKnown'] = SandboxVars.TICS.IntroductionsFactionKnown,

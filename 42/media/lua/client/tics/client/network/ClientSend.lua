@@ -238,6 +238,11 @@ function ClientSend.sendIntroduce(name, target)
     ClientSendCommand('Introduce', { introduce = true, name = name, target = target })
 end
 
+-- /name First Last
+function ClientSend.sendRename(firstName, lastName)
+    ClientSendCommand('Rename', { firstName = firstName, lastName = lastName })
+end
+
 function ClientSend.sendAdminResetIntroductions()
     -- 'reset' keeps the table from being empty: empty arguments are received as nil
     ClientSendCommand('AdminResetIntroductions', { reset = true })

@@ -23,6 +23,8 @@
     "Sandbox_TICS_IntroductionsStaffSeeNames"    : "Introductions: admins and moderators always see real names",
     "Sandbox_TICS_NameTagsEnabled"               : "Names above characters drawn by TICS, following introductions\nTurn off the server settings DisplayUserName and ShowFirstAndLastName",
     "Sandbox_TICS_NameTagsStaffColors"           : "Names above characters: admins in red, moderators in blue",
+    "Sandbox_TICS_RenameEnabled"                 : "Players can rename their character (/name First Last)",
+    "Sandbox_TICS_RenameCooldownHours"           : "Rename: hours (real time) between two renames of an account (0 = no limit)",
     "Sandbox_TICS_BubblePortrait_help"           : "Show player portrait on the left of the Bubble.\nCustom avatars go to: Zomboid/Lua/avatars/username.png on the server.\nVanilla portrait will be used if no image is found for the username.\n1 = None\n2 = Vanilla\n 3 = Steam Avatar\n4 = Custom",
     "Sandbox_TICS_BubblePortrait_Values_option1" : "None",
     "Sandbox_TICS_BubblePortrait_Values_option2" : "Custom and Vanilla",

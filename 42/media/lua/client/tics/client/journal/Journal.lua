@@ -128,12 +128,16 @@ local function MyCharacter()
     return player:getUsername(), firstName .. ' ' .. lastName
 end
 
+local function DirectoryOf(characterName)
+    return File.dataDirectory('journal/') .. ClientSettings.getSaveName() .. '/' .. SafeDirectoryName(characterName) .. '/'
+end
+
 local function CurrentDirectory()
     local _, myName = MyCharacter()
     if myName == nil then
         return nil
     end
-    return File.dataDirectory('journal/') .. ClientSettings.getSaveName() .. '/' .. SafeDirectoryName(myName) .. '/'
+    return DirectoryOf(myName)
 end
 
 function Journal.makeId(username, name)
@@ -566,6 +570,77 @@ function Journal.setNotes(person, notes)
         return
     end
     WriteLines(NotesPath(person), { Escape(notes) })
+end
+
+---------------------------------------------------------------------------- renaming (/name)
+
+-- the files kept for each person, besides the index
+local PERSON_FOLDERS = { 'sheets/', 'scenes/', 'notes/', 'appearance/' }
+
+-- the journal files are text: copied line by line, nothing written for a missing file
+local function CopyFile(from, to)
+    local lines = ReadLines(from)
+    if #lines > 0 then
+        WriteLines(to, lines)
+    end
+end
+
+local function MoveKey(map, oldKey, newKey)
+    map[newKey] = map[oldKey]
+    map[oldKey] = nil
+end
+
+-- another character was renamed: their entry follows them (the old files stay, unused)
+function Journal.renamePerson(username, oldName, newName)
+    if not EnsureLoaded() then
+        return
+    end
+    local oldId = Journal.makeId(username, oldName)
+    local newId = Journal.makeId(username, newName)
+    local person = people[oldId]
+    if person == nil or oldId == newId then
+        return
+    end
+    for _, folder in ipairs(PERSON_FOLDERS) do
+        CopyFile(directory .. folder .. oldId .. '.txt', directory .. folder .. newId .. '.txt')
+    end
+    person.id = newId
+    person.name = newName
+    MoveKey(people, oldId, newId)
+    MoveKey(recentSpeakers, oldId, newId)
+    MoveKey(sceneStarted, oldId, newId)
+    MoveKey(sheetAsked, oldId, newId)
+    MoveKey(appearanceSavedAt, oldId, newId)
+    Journal.save()
+    Notify()
+end
+
+-- the player's character was renamed: the journal is kept in a folder named after the
+-- character, it is copied to the folder of the new name (the old folder stays, unused).
+-- Called before the character takes the new name: the journal is loaded again after.
+function Journal.renameOwnCharacter(oldName, newName)
+    local oldDirectory = DirectoryOf(oldName)
+    local newDirectory = DirectoryOf(newName)
+    if oldDirectory == newDirectory then
+        return
+    end
+    if directory == oldDirectory and dirty then
+        Journal.save()
+    end
+    local index = ReadLines(oldDirectory .. 'people.txt')
+    for _, line in ipairs(index) do
+        local person = ParsePerson(line)
+        if person then
+            for _, folder in ipairs(PERSON_FOLDERS) do
+                CopyFile(oldDirectory .. folder .. person.id .. '.txt', newDirectory .. folder .. person.id .. '.txt')
+            end
+        end
+    end
+    if #index > 0 then
+        WriteLines(newDirectory .. 'people.txt', index)
+    end
+    directory = nil -- EnsureLoaded reads the new folder
+    dirty = false
 end
 
 ---------------------------------------------------------------------------- saving

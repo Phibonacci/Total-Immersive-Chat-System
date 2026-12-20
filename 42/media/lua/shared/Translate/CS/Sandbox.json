@@ -19,6 +19,8 @@
     "Sandbox_TICS_IntroductionsStaffSeeNames"    : "Představování: admini a moderátoři vždy vidí skutečná jména",
     "Sandbox_TICS_NameTagsEnabled"               : "Jména nad postavami kreslí TICS podle představení\nVypni nastavení serveru DisplayUserName a ShowFirstAndLastName",
     "Sandbox_TICS_NameTagsStaffColors"           : "Jména nad postavami: admini červeně, moderátoři modře",
+    "Sandbox_TICS_RenameEnabled"                 : "Hráči mohou přejmenovat svou postavu (/name Jméno Příjmení)",
+    "Sandbox_TICS_RenameCooldownHours"           : "Přejmenování: hodiny (reálný čas) mezi dvěma přejmenováními účtu (0 = bez omezení)",
     "Sandbox_TICS_BubblePortrait_help"           : "Zobrazuje portrét hráče vlevo od bubliny.\nVlastní avatary patří do: Zomboid/Lua/avatars/username.png na serveru.\nPokud pro uživatelské jméno není nalezen žádný obrázek, použije se výchozí portrét.\n1 = Žádný\n2 = Výchozí\n 3 = Steam avatar\n4 = Vlastní",
     "Sandbox_TICS_BubblePortrait_Values_option1" : "Žádný",
     "Sandbox_TICS_BubblePortrait_Values_option2" : "Vlastní a výchozí",

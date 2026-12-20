@@ -13,9 +13,13 @@ local MOD_DATA_KEY = 'ticsKnownLanguagesByCharacter'
 local DEFAULT_LANGUAGE = 'English'
 local DEFAULT_CODE = 'en'
 
+local function GetKeyFromNames(username, firstName, lastName)
+    return username .. '_' .. firstName .. '_' .. lastName
+end
+
 local function GetKey(player)
     local firstName, lastName = Character.getFirstAndLastName(player)
-    return player:getUsername() .. '_' .. firstName .. '_' .. lastName
+    return GetKeyFromNames(player:getUsername(), firstName, lastName)
 end
 
 local function IsValidLanguage(language, code)
@@ -57,6 +61,19 @@ end
 function KnownLanguages.forgetAll(player)
     local all = ModData.getOrCreate(MOD_DATA_KEY)
     all[GetKey(player)] = nil
+    ModData.add(MOD_DATA_KEY, all)
+end
+
+-- /name: the languages follow the character to its new name
+function KnownLanguages.rename(username, oldFirstName, oldLastName, newFirstName, newLastName)
+    local all = ModData.getOrCreate(MOD_DATA_KEY)
+    local oldKey = GetKeyFromNames(username, oldFirstName, oldLastName)
+    local newKey = GetKeyFromNames(username, newFirstName, newLastName)
+    if oldKey == newKey then
+        return
+    end
+    all[newKey] = all[oldKey]
+    all[oldKey] = nil
     ModData.add(MOD_DATA_KEY, all)
 end
 

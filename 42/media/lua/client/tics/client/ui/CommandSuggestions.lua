@@ -22,6 +22,7 @@ local EXAMPLES = {
     roll = '2d6',
     language = 'en',
     introduce = 'Johnny',
+    name = 'John Smith',
 }
 
 local list = nil -- the open ChatDropdown, nil when hidden
@@ -60,6 +61,8 @@ local function CommandAvailable(command, settings, me)
         return options['introductions'] ~= nil and options['introductions']['enabled'] == true
     elseif command.name == 'resetintroductions' then
         return Character.isAdmin(me)
+    elseif command.name == 'name' then
+        return options['rename'] == true
     end
     return true
 end

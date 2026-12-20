@@ -19,6 +19,8 @@
     "Sandbox_TICS_IntroductionsStaffSeeNames"    : "Знакомства: админы и модераторы всегда видят настоящие имена",
     "Sandbox_TICS_NameTagsEnabled"               : "Имена над персонажами рисует TICS с учётом знакомств\nОтключите настройки сервера DisplayUserName и ShowFirstAndLastName",
     "Sandbox_TICS_NameTagsStaffColors"           : "Имена над персонажами: админы красным, модераторы синим",
+    "Sandbox_TICS_RenameEnabled"                 : "Игроки могут переименовать своего персонажа (/name Имя Фамилия)",
+    "Sandbox_TICS_RenameCooldownHours"           : "Переименование: часы (реальное время) между двумя переименованиями аккаунта (0 = без ограничений)",
     "Sandbox_TICS_BubblePortrait_help"           : "Отображать портрет игрока слева от «пузырька».\nПользовательские аватары должны находиться в: Zomboid/Lua/avatars/username.png на сервере.\nЕсли для имени пользователя не найдено изображение, будет использован стандартный портрет.\n1 = Нет\n2 = Стандартный\n3 = Аватар Steam\n4 = Пользовательский",
     "Sandbox_TICS_BubblePortrait_Values_option1" : "Нет",
     "Sandbox_TICS_BubblePortrait_Values_option2" : "Стандартный и пользовательский",

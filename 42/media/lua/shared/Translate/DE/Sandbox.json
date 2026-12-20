@@ -19,6 +19,8 @@
     "Sandbox_TICS_IntroductionsStaffSeeNames"    : "Vorstellungen: Admins und Moderatoren sehen immer die echten Namen",
     "Sandbox_TICS_NameTagsEnabled"               : "Namen über den Charakteren von TICS gezeichnet, gemäß den Vorstellungen\nServereinstellungen DisplayUserName und ShowFirstAndLastName ausschalten",
     "Sandbox_TICS_NameTagsStaffColors"           : "Namen über Charakteren: Admins in Rot, Moderatoren in Blau",
+    "Sandbox_TICS_RenameEnabled"                 : "Spieler können ihren Charakter umbenennen (/name Vorname Nachname)",
+    "Sandbox_TICS_RenameCooldownHours"           : "Umbenennen: Stunden (Echtzeit) zwischen zwei Umbenennungen eines Kontos (0 = keine Begrenzung)",
     "Sandbox_TICS_BubblePortrait_help"           : "Spielerporträt links neben der Sprechblase anzeigen.\nEigene Avatare gehören in: Zomboid/Lua/avatars/username.png auf dem Server.\nWird für den Benutzernamen kein Bild gefunden, wird das Vanilla-Porträt verwendet.\n1 = Keins\n2 = Vanilla\n 3 = Steam-Avatar\n4 = Eigenes",
     "Sandbox_TICS_BubblePortrait_Values_option1" : "Keins",
     "Sandbox_TICS_BubblePortrait_Values_option2" : "Eigenes und Vanilla",

@@ -19,6 +19,8 @@
     "Sandbox_TICS_IntroductionsStaffSeeNames"    : "Prezentări: administratorii și moderatorii văd mereu numele reale",
     "Sandbox_TICS_NameTagsEnabled"               : "Nume deasupra personajelor desenate de TICS, conform prezentărilor\nDezactivează setările serverului DisplayUserName și ShowFirstAndLastName",
     "Sandbox_TICS_NameTagsStaffColors"           : "Nume deasupra personajelor: administratorii cu roșu, moderatorii cu albastru",
+    "Sandbox_TICS_RenameEnabled"                 : "Jucătorii își pot redenumi personajul (/name Prenume Nume)",
+    "Sandbox_TICS_RenameCooldownHours"           : "Redenumire: ore (timp real) între două redenumiri ale unui cont (0 = fără limită)",
     "Sandbox_TICS_BubblePortrait_help"           : "Afișează portretul jucătorului în stânga bulei.\nAvatarele personalizate se pun în: Zomboid/Lua/avatars/username.png pe server.\nDacă nu se găsește nicio imagine pentru numele de utilizator, se folosește portretul vanilla.\n1 = Niciunul\n2 = Vanilla\n 3 = Avatar Steam\n4 = Personalizat",
     "Sandbox_TICS_BubblePortrait_Values_option1" : "Niciunul",
     "Sandbox_TICS_BubblePortrait_Values_option2" : "Personalizat și vanilla",

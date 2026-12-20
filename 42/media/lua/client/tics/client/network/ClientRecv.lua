@@ -2,6 +2,8 @@ local AvatarManager = require('tics/client/AvatarManager')
 local LanguageManager = require('tics/client/languages/LanguageManager')
 local CharacterSheetManager = require('tics/client/CharacterSheetManager')
 local Introductions = require('tics/client/Introductions')
+local Journal = require('tics/client/journal/Journal')
+local World = require('tics/shared/utils/World')
 local Radio = require('tics/client/Radio')
 
 local ClientRecv = {}
@@ -204,6 +206,54 @@ ClientRecv['IntroductionSent'] = function(args)
         ISChat.sendInfoToCurrentTab(getText('UI_TICS_Intro_nobody'))
     else
         ISChat.sendInfoToCurrentTab(getText('UI_TICS_Intro_sent', args['knownAs'], args['count']))
+    end
+end
+
+-- a character was renamed (/name): the client updates its copy of the character, the
+-- server already changed it and saves it
+ClientRecv['CharacterRenamed'] = function(args)
+    if type(args) ~= 'table' or type(args['username']) ~= 'string'
+        or type(args['oldFirstName']) ~= 'string' or type(args['oldLastName']) ~= 'string'
+        or type(args['firstName']) ~= 'string' or type(args['lastName']) ~= 'string'
+    then
+        print('TICS error: CharacterRenamed packet does not contain a valid character')
+        return
+    end
+    local username = args['username']
+    local oldName = args['oldFirstName'] .. ' ' .. args['oldLastName']
+    local newName = args['firstName'] .. ' ' .. args['lastName']
+    local me = getPlayer()
+    if me and me:getUsername():lower() == username:lower() then
+        Journal.renameOwnCharacter(oldName, newName)
+        ISChat.renameIntroduceName(args['oldFirstName'], args['oldLastName'], args['firstName'], args['lastName'])
+    else
+        Journal.renamePerson(username, oldName, newName)
+    end
+    Introductions.rememberDescription(username, newName, Introductions.getDescription(username, oldName))
+    local player = World.getPlayerByUsername(username)
+    if player then
+        player:getDescriptor():setForename(args['firstName'])
+        player:getDescriptor():setSurname(args['lastName'])
+    end
+end
+
+-- answer to /name
+ClientRecv['RenameResult'] = function(args)
+    if type(args) ~= 'table' or ISChat.instance == nil then
+        return
+    end
+    local result = args['result']
+    if result == 'done' then
+        ISChat.sendInfoToCurrentTab(getText('UI_TICS_Rename_done', tostring(args['firstName']) .. ' ' .. tostring(args['lastName'])))
+    elseif result == 'disabled' then
+        ISChat.sendErrorToCurrentTab(getText('UI_TICS_Rename_disabled'))
+    elseif result == 'cooldown' then
+        local minutes = tonumber(args['remainingMinutes']) or 1
+        local hours = math.floor(minutes / 60)
+        local wait = hours > 0 and (hours .. 'h' .. string.format('%02d', minutes % 60)) or (minutes .. ' min')
+        ISChat.sendErrorToCurrentTab(getText('UI_TICS_Rename_cooldown', wait))
+    else
+        ISChat.sendErrorToCurrentTab(getText('UI_TICS_Rename_usage'))
     end
 end
 
