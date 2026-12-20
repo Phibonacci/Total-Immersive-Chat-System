@@ -82,7 +82,7 @@ local Phonemes = {
         'T'
     },
     U = {
-        'UP',
+        'UR',
         'U'
     },
     V = {
