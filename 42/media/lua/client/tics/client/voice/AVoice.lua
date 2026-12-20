@@ -105,6 +105,47 @@ local Phonemes = {
 local Alphabet = { 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L',
     'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z' }
 
+-- Russian letters (uppercase, the message is in capitals), by their code to keep this file in
+-- ASCII, with the closest phonemes we have. false: a silent letter (hard and soft signs).
+local CyrillicPhonemes = {}
+for code, phoneme in pairs({
+    [0x0410] = 'A', -- a
+    [0x0411] = 'B', -- be
+    [0x0412] = 'V', -- ve
+    [0x0413] = 'G', -- ge
+    [0x0414] = 'D', -- de
+    [0x0415] = 'E', -- ye
+    [0x0401] = 'ER', -- yo
+    [0x0416] = 'IS', -- zhe: the IS sound is close to it
+    [0x0417] = 'Z', -- ze
+    [0x0418] = 'EE', -- i
+    [0x0419] = 'I', -- short i
+    [0x041A] = 'K', -- ka
+    [0x041B] = 'L', -- el
+    [0x041C] = 'M', -- em
+    [0x041D] = 'N', -- en
+    [0x041E] = 'O', -- o
+    [0x041F] = 'P', -- pe
+    [0x0420] = 'R', -- er
+    [0x0421] = 'S', -- es
+    [0x0422] = 'T', -- te
+    [0x0423] = 'OO', -- u
+    [0x0424] = 'F', -- ef
+    [0x0425] = 'H', -- kha
+    [0x0426] = 'S', -- tse
+    [0x0427] = 'CH', -- che
+    [0x0428] = 'SH', -- sha
+    [0x0429] = 'SH', -- shcha
+    [0x042A] = false, -- hard sign
+    [0x042B] = 'ER', -- yery
+    [0x042C] = false, -- soft sign
+    [0x042D] = 'E', -- e
+    [0x042E] = 'Y', -- yu (YStart at the start of a word)
+    [0x042F] = 'Y', -- ya
+}) do
+    CyrillicPhonemes[string.char(code)] = phoneme
+end
+
 local function GetPhoneme(nextLetters)
     local firstLetter = nextLetters:sub(1, 1)
     for _, c in pairs(LanguageManager.UnknownCharacters) do
@@ -113,6 +154,15 @@ local function GetPhoneme(nextLetters)
             local randomLetter = Alphabet[letterId]
             return Phonemes[randomLetter][1]
         end
+    end
+    -- a Russian letter: its phoneme and how many letters it takes (a repeated letter is one sound)
+    local cyrillicPhoneme = CyrillicPhonemes[firstLetter]
+    if cyrillicPhoneme ~= nil then
+        local length = 1
+        while nextLetters:sub(length + 1, length + 1) == firstLetter do
+            length = length + 1
+        end
+        return cyrillicPhoneme or nil, length
     end
     local letterPhonemes = Phonemes[firstLetter]
     if letterPhonemes == nil then
@@ -292,15 +342,20 @@ function AVoice:tokenize(soundPrefix)
             table.insert(tokens, { pause = kind, mark = firstLetter })
         else
             local nextLetters = message:sub(index)
-            local phoneme = GetPhoneme(nextLetters)
-            if phoneme == nil then
+            local phoneme, length = GetPhoneme(nextLetters)
+            if phoneme == nil and length ~= nil then
+                -- a silent letter, inside the word
+                index = index + length
+            elseif phoneme == nil then
                 index = index + 1
                 isFirstWordLetter = true
             else
                 local startIndex = index
                 local soundFile = self:GetSoundPathFromPhoneme(phoneme, isFirstWordLetter, soundPrefix)
                 isFirstWordLetter = false
-                if #phoneme == 1 or phoneme == 'OO' then
+                if length ~= nil then
+                    index = index + length
+                elseif #phoneme == 1 or phoneme == 'OO' then
                     local identicalLetters = nextLetters:match('^(' .. phoneme:sub(1, 1) .. '+)')
                     if identicalLetters ~= nil then
                         index = index + #identicalLetters
