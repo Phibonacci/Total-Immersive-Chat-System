@@ -897,11 +897,13 @@ function ISChat:onCommandEntered()
             return
         end
         chat.chatText.lastChatCommand = commandName
+        chat.escapedText = nil -- a message is sent, the discarded text is forgotten
         chat:logChatCommand(fullCommand)
     elseif ticsCommand ~= nil then
         ProcessTicsCommand(ticsCommand, command)
     elseif luautils.stringStarts(command, '/') then -- server command
         SendCommandToServer(command)
+        chat.escapedText = nil -- a message is sent, the discarded text is forgotten
         chat:logChatCommand(command)
     end
 
@@ -2742,16 +2744,74 @@ function ISChat:focus()
     self.fade:update() --reset fraction to start value
 end
 
+-- Message history (up / down arrows). The input box browses a list: slot 0 is the message
+-- being written, slot 1 the text discarded with escape (until a message is sent), then the
+-- sent messages, most recent first. Like in a shell, what the player types in a slot is kept
+-- while browsing (historyEdits) until a message is sent or the text is discarded with escape.
+
+local function IsWorthKeeping(text)
+    return text ~= nil and string.trim(text) ~= '' and not IsOnlyCommand(text)
+end
+
+local function HistoryCount(chat)
+    return #chat.chatText.log + (chat.escapedText and 1 or 0)
+end
+
+-- text of a slot (1 or more) as it was sent or discarded, without the player's edits
+local function HistoryEntry(chat, index)
+    if chat.escapedText then
+        if index == 1 then
+            return chat.escapedText
+        end
+        index = index - 1
+    end
+    return chat.chatText.log[index]
+end
+
+local function ResetHistory(chat)
+    chat.historyEdits = nil
+    if chat.chatText ~= nil then
+        chat.chatText.logIndex = 0
+    end
+end
+
+-- setInputText restores the channel label of the slot's message
+local function ShowHistorySlot(chat, index)
+    local chatText = chat.chatText
+    chat.historyEdits = chat.historyEdits or {}
+    chat.historyEdits[chatText.logIndex] = chat:getInputText()
+    chatText.logIndex = index
+    local text = chat.historyEdits[index]
+    if text == nil then
+        if index == 0 then
+            local stream = ISChat.lastTabStream[chat.currentTabID]
+            text = stream and stream['command'] or ''
+        else
+            text = HistoryEntry(chat, index)
+        end
+    end
+    chat:setInputText(text)
+    ISChat.onTextChange() -- range indicator of the recalled channel
+end
+
 -- `clearText`: true to discard what was written (escape, message sent), otherwise
 -- the text is kept as a draft and restored by the next focus()
 function ISChat:unfocus(clearText)
     CommandSuggestions.hide()
     if clearText then
         self.draftText = nil
+        ResetHistory(self) -- the next up arrow starts from the most recent message again
     elseif ISChat.focused then
         local text = self:getInputText()
-        if text ~= nil and string.trim(text) ~= '' and not IsOnlyCommand(text) then
+        if IsWorthKeeping(text) then
             self.draftText = text
+        elseif self.chatText ~= nil and self.chatText.logIndex > 0 then
+            -- an emptied older message: the next focus goes back to the message being written
+            local written = self.historyEdits and self.historyEdits[0]
+            ResetHistory(self)
+            if IsWorthKeeping(written) then
+                self.draftText = written
+            end
         end
     end
     self.textEntry:unfocus()
@@ -2765,38 +2825,31 @@ function ISChat:unfocus(clearText)
     self.textEntry:setEditable(false)
 end
 
--- message history (up / down arrows): setInputText restores the channel label of the message
 function ISChat:onPressUp()
     if CommandSuggestions.move(-1) then -- choosing a command suggestion
         return
     end
     local chat = ISChat.instance
-    local chatText = chat.chatText
-    chatText.logIndex = math.min(chatText.logIndex + 1, #chatText.log)
-    if chatText.log[chatText.logIndex] then
-        chat:setInputText(chatText.log[chatText.logIndex])
-        ISChat.onTextChange() -- range indicator of the recalled channel
+    local index = chat.chatText.logIndex
+    if index < HistoryCount(chat) then
+        ShowHistorySlot(chat, index + 1)
     end
 end
 
+-- down stops at the message being written, it never empties the input box
 function ISChat:onPressDown()
     if CommandSuggestions.move(1) then -- choosing a command suggestion
         return
     end
     local chat = ISChat.instance
-    local chatText = chat.chatText
-    chatText.logIndex = math.max(chatText.logIndex - 1, 0)
-    if chatText.log[chatText.logIndex] then
-        chat:setInputText(chatText.log[chatText.logIndex])
-    else
-        -- back below the most recent message: empty input on the tab channel
-        local stream = ISChat.lastTabStream[chat.currentTabID]
-        chat:setInputText(stream and stream['command'] or '')
+    local index = chat.chatText.logIndex
+    if index > 0 then
+        ShowHistorySlot(chat, index - 1)
     end
-    ISChat.onTextChange() -- range indicator of the recalled channel
 end
 
--- escape discards the text, any other way of unfocusing the chat keeps it as a draft
+-- escape discards the text, any other way of unfocusing the chat keeps it as a draft.
+-- The discarded text can still be recalled with the up arrow, until a message is sent.
 function ISChat:onOtherKey(key)
     if key == Keyboard.KEY_ESCAPE then
         -- a popup of the chat (language list, settings) is closed first, the player keeps typing
@@ -2804,7 +2857,17 @@ function ISChat:onOtherKey(key)
             ChatPopup.restoreChatFocus()
             return
         end
-        ISChat.instance:unfocus(true)
+        local chat = ISChat.instance
+        local text = chat:getInputText()
+        local index = chat.chatText.logIndex
+        if index > 0 and text == HistoryEntry(chat, index) then
+            -- an unchanged older message is shown: the discarded text is the one being written
+            text = chat.historyEdits and chat.historyEdits[0]
+        end
+        if IsWorthKeeping(text) then
+            chat.escapedText = text
+        end
+        chat:unfocus(true)
     end
 end
 
