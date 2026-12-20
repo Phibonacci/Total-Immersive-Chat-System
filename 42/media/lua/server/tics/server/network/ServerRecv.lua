@@ -170,8 +170,7 @@ RecvServer['AskInHandRadioState'] = function(player, args)
     end
     local radio = Character.getItemById(player, id) or Character.getFirstAttachedItemByType(player, args['belt'])
     if radio == nil or not instanceof(radio, 'Radio') then
-        print('TICS error: AskInHandRadioState packet asking for id ' .. id ..
-            ' but no radio was found')
+        -- expected when the radio was dropped or swapped before the request arrived
         return
     end
     Radio.SyncHand(radio, player, id)
@@ -194,8 +193,7 @@ RecvServer['AskSquareRadioState'] = function(player, args)
     end
     local radios = World.getSquareItemsByGroup(square, 'IsoRadio')
     if radios == nil or #radios <= 0 then
-        print('TICS error: AskSquareRadioState packet square does not contain a radio at: x: ' ..
-            x .. ', y: ' .. y .. ', z: ' .. z)
+        -- expected when the radio was picked up or moved before the request arrived
         return
     end
     local radio = radios[1]
