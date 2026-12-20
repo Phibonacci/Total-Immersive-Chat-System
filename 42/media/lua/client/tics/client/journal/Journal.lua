@@ -107,6 +107,16 @@ local function SafeName(name)
     return (name:gsub('[\\/:%*%?"<>|%c]', '_'):gsub('%.%.+', '.'))
 end
 
+-- a folder name also cannot end with a space or a dot on Windows: a character without a last
+-- name is 'Firstname ' (Java refuses the path, "Invalid file path", and nothing is saved)
+local function SafeDirectoryName(name)
+    local safe = SafeName(name):gsub('[%s%.]+$', '')
+    if safe == '' then
+        return '_'
+    end
+    return safe
+end
+
 ---------------------------------------------------------------------------- people
 
 local function MyCharacter()
@@ -123,7 +133,7 @@ local function CurrentDirectory()
     if myName == nil then
         return nil
     end
-    return File.dataDirectory('journal/') .. ClientSettings.getSaveName() .. '/' .. SafeName(myName) .. '/'
+    return File.dataDirectory('journal/') .. ClientSettings.getSaveName() .. '/' .. SafeDirectoryName(myName) .. '/'
 end
 
 function Journal.makeId(username, name)
