@@ -39,11 +39,30 @@ function ClientSend.sendPrivateMessage(message, language, playerColor, target, p
     })
 end
 
+-- sent on every keystroke otherwise, and the server logs every client command (cmd log):
+-- at most one per TYPING_INTERVAL_MS, at once when the channel changes. The dots of the
+-- others last longer than that interval (ISChat.onTypingPacket).
+local TYPING_INTERVAL_MS = 1000
+local lastTypingMs = nil
+local lastTypingType = nil
+
 function ClientSend.sendTyping(author, type)
+    local now = getTimestampMs()
+    if type == lastTypingType and lastTypingMs ~= nil and now - lastTypingMs < TYPING_INTERVAL_MS then
+        return
+    end
+    lastTypingMs = now
+    lastTypingType = type
     ClientSendCommand('Typing', {
         author = author,
         type = type,
     })
+end
+
+-- the message is sent: its bubble removed the dots, the next keystroke shows them again
+function ClientSend.resetTyping()
+    lastTypingMs = nil
+    lastTypingType = nil
 end
 
 function ClientSend.sendAskKnownLanguages()

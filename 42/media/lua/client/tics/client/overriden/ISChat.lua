@@ -878,6 +878,7 @@ function ISChat:onCommandEntered()
     local chat = ISChat.instance
 
     ISChat.instance:unfocus(true) -- the message is sent, nothing to keep
+    ClientSend.resetTyping()
     if not command or command == '' then
         return
     end
@@ -1270,7 +1271,8 @@ function ISChat.onTypingPacket(author, type)
     if ISChat.instance.typingDots[author] then
         ISChat.instance.typingDots[author]:refresh(type)
     else
-        ISChat.instance.typingDots[author] = TypingDots:new(authorObj, 1, type)
+        -- 2.5 s: the author sends at most one packet per second while typing (ClientSend.sendTyping)
+        ISChat.instance.typingDots[author] = TypingDots:new(authorObj, 2.5, type)
     end
 end
 
